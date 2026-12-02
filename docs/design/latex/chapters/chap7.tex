@@ -1,0 +1,65 @@
+\chapter{Lựa chọn công nghệ và lập luận}\label{ch:tech}
+
+Mỗi lựa chọn công nghệ được trình bày kèm ít nhất một phương án thay thế đã cân nhắc và lý do loại bỏ \tl{Ch5 tr.11}; lựa chọn chuẩn truyền thông lập luận theo sáu câu hỏi sàng lọc \tl{Ch2-P1 tr.45}; nguyên tắc ``trình bày ràng buộc trước, rồi mới trình bày lựa chọn'' \tl{Ch2-P1 tr.47}. Bảng dưới phản ánh công nghệ đang dùng trong mã nguồn.
+
+\section{Chuẩn truyền thông: sáu câu hỏi sàng lọc}
+
+\begin{longtable}{C{0.7cm} L{4.6cm} L{5.0cm} L{4.4cm}}
+\caption{Áp dụng sáu câu hỏi sàng lọc cho ClassTwin}\\
+\toprule
+\hd{\#} & \hd{Câu hỏi \tl{Ch2-P1 tr.45}} & \hd{Trả lời cho ClassTwin} & \hd{Hệ quả} \\
+\midrule
+\endhead
+1 & Khoảng cách tới điểm tập trung dữ liệu? & Trong một phòng học, vài mét tới khoảng 15 m & Mọi chuẩn tầm ngắn đều đạt; LPWAN dư thừa \\
+2 & Có nguồn điện lưới ổn định không? & Có (AS-1) & Không loại Wi-Fi; không cần ngủ sâu \\
+3 & Bao nhiêu byte, bao lâu một lần? & $\approx$ 200--300 byte JSON mỗi 10 s mỗi nút & Băng thông rất nhỏ; mọi chuẩn đều đủ \\
+4 & Có cần gửi lệnh xuống, độ trễ tối đa? & Có, $\le$ 3 s (NFR-02) & Loại LoRaWAN Class A (chiều xuống phụ thuộc chiều lên) \\
+5 & Bao nhiêu node, mật độ? & 2 nút thật + nút mô phỏng (mở rộng $\ge$ 4) trong một phòng & Không cần mạng lưới (mesh) \\
+6 & Ai sở hữu hạ tầng? & Nhóm tự cấp router; edge server trong LAN & Không thuê bao, không phụ thuộc nhà mạng \\
+\bottomrule
+\end{longtable}
+
+\textbf{Kết luận:} \textbf{Wi-Fi 2.4 GHz} -- ESP32 có sẵn, không cần gateway chuyển đổi, đáp ứng lệnh xuống tức thời; cũng là yêu cầu của đề cương. \textbf{Phương án đã cân nhắc:} Zigbee/Thread phù hợp khi có \textit{hàng trăm} phòng mật độ cao như tình huống khách sạn 200 phòng \tl{Ch2-P1 tr.46}, nhưng cần coordinator/border router và mô-đun radio thêm -- dư thừa cho vài nút, ghi nhận là hướng mở rộng toàn tòa nhà; BLE cần gateway và tầm ngắn; LoRaWAN/NB-IoT dành cho diện rộng chạy pin \tl{Ch5 tr.55}.
+
+\section{Bảng quyết định công nghệ}
+
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{L{2.4cm} L{3.0cm} L{4.6cm} L{4.7cm}}
+\caption{Lựa chọn công nghệ, phương án thay thế và lý do loại bỏ}\label{tab:tech}\\
+\toprule
+\hd{Hạng mục} & \hd{Lựa chọn} & \hd{Lý do chọn} & \hd{Phương án đã cân nhắc -- lý do loại} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Hạng mục} & \hd{Lựa chọn} & \hd{Lý do chọn} & \hd{Phương án đã cân nhắc -- lý do loại} \\
+\midrule
+\endhead
+Vi điều khiển & \textbf{ESP32-C3 SuperMini} & Thuộc họ ESP32 (đúng đề cương), Wi-Fi 2.4 GHz, USB-C, nhỏ gọn; rẻ nhất trong các bo ESP32 đã khảo sát -- giúp dành ngân sách cho cảm biến CO$_2$. & \textbf{ESP32 DevKit (WROOM-32)}: nhiều chân, nhiều ADC hơn nhưng đắt hơn khoảng 40\%. \textbf{ESP8266}: không thuộc họ ESP32 theo đề cương. \\
+\midrule
+Giao thức thiết bị -- máy chủ & \textbf{MQTT} (QoS 1, retained, LWT) & Xuất bản/theo dõi qua broker, tiêu đề vài byte, chịu được mạng yếu \tl{Ch2-P2 tr.3}; LWT phát hiện mất kết nối (NFR-06); nút luôn kết nối và gửi 10 s/lần nên hưởng chi phí biên thấp nhất của MQTT \tl{Ch3-P1 tr.89}; nhiều bên cùng tiêu thụ một luồng \tl{Ch2-P5 tr.123}. & \textbf{HTTP/REST}: tiêu đề văn bản lớn, không đẩy được lệnh xuống thiết bị (phải polling) \tl{Ch3-P1 tr.89}. \textbf{CoAP}: UDP, cần xử lý NAT/tường lửa, không có broker phân phối \tl{Ch2-P5 tr.123, tr.126}. \textbf{AMQP}: nặng hơn, phù hợp tầng backend \tl{Ch2-P4 tr.101}. \\
+\midrule
+MQTT broker & \textbf{Eclipse Mosquitto} (tự triển khai) & Nhẹ, cài đặt đơn giản, có tài khoản và ACL theo mẫu \texttt{\%u}, hỗ trợ TLS khi cần nâng cao; không phụ thuộc nhà cung cấp. & \textbf{EMQX}: mạnh, nhưng dư tính năng cho vài nút. \textbf{HiveMQ Cloud / broker công cộng}: phụ thuộc Internet, hạn mức gói miễn phí; broker công cộng ``chỉ để học'' \tl{Ch2-P5 tr.126; Ch5 tr.11}. \textbf{RabbitMQ + plugin MQTT}: hữu ích khi tách nhiều dịch vụ backend (như Smart Garden \tl{Ch5 tr.35}), chưa cần ở quy mô này. \\
+\midrule
+Vị trí xử lý & \textbf{Edge server trong LAN} & Đáp ứng điều khiển khi mất Internet \tl{Ch5 tr.26}; độ trễ thấp (NFR-01/02); dữ liệu không rời phòng học (NFR-10); demo không phụ thuộc mạng hội trường \tl{Ch5 tr.75}. & \textbf{Nền tảng đám mây (AWS IoT, ThingsBoard Cloud, ThingSpeak)}: cần Internet ổn định, có thể cần thẻ thanh toán quốc tế, hạn mức miễn phí, phụ thuộc nhà cung cấp \tl{Ch5 tr.11}. \\
+\midrule
+Firmware & \textbf{PlatformIO + Arduino-ESP32}; \texttt{256dpi/MQTT}, \texttt{ArduinoJson}, \texttt{DHTesp} & Biên dịch trong Docker nên không phải cài toolchain; thư viện MQTT publish được QoS 1. & \textbf{PubSubClient}: chỉ publish QoS 0. \textbf{ESP-IDF thuần}: tốn thời gian học. \textbf{MicroPython}: bộ nhớ hạn chế khi chạy lâu. \\
+\midrule
+Backend & \textbf{Python 3.13 + FastAPI}, \texttt{paho-mqtt} & REST + WebSocket trong một khung; tự sinh OpenAPI; kiểm thử bằng pytest. & \textbf{Node.js/Express}: tương đương. \textbf{Node-RED}: khó kiểm thử và quản lý phiên bản. \textbf{ThingsBoard}: Twin và bộ luật là phần cốt lõi nhóm cần tự thiết kế. \\
+\midrule
+Cơ sở dữ liệu & \textbf{SQLite} & Một file, không cần cài máy chủ CSDL; đủ cho vài nút gửi 10 s/lần; có chỉ số (node\_id, ts) cho truy vấn theo khoảng thời gian -- đáp ứng NFR-07, PER-01. & \textbf{PostgreSQL/TimescaleDB}: mạnh hơn nhưng phải cài đặt, vận hành -- để dành khi mở rộng nhiều phòng. \textbf{MongoDB}: dùng trong dự án mẫu \tl{Ch5 tr.23, tr.36}, nhưng nhật ký/phân quyền mang tính quan hệ. \\
+\midrule
+Đẩy thời gian thực tới giao diện & \textbf{WebSocket} từ backend & Máy chủ chủ động đẩy, không polling \tl{Ch2-P5 tr.124}; backend lọc dữ liệu theo quyền người dùng. & \textbf{Polling REST}: trễ và tốn băng thông. \textbf{MQTT over WebSocket trực tiếp từ trình duyệt}: phải mở broker cho trình duyệt, lệnh không qua kiểm tra quyền và nhật ký của backend (vi phạm NFR-08, FR-12). \\
+\midrule
+Giao diện & \textbf{Trang web HTML/CSS/JS + Chart.js} & Không cần framework hay bước build; backend phục vụ luôn trang tĩnh; Chart.js được đóng kèm, không cần Internet. & \textbf{React}: phải học thêm, dư thừa cho vài màn hình. \textbf{Grafana}: không hợp điều khiển có xác nhận. \textbf{Twin 3D}: tốn công, không tăng giá trị kiểm chứng. \\
+\midrule
+Triển khai & \textbf{Docker Compose} & Dựng lại toàn hệ thống bằng một lệnh \tl{Ch5 tr.13}; mọi thành viên cùng môi trường \tl{Ch5 tr.18}. & Cài đặt thủ công: khó tái lập, thất bại phép thử bàn giao. \\
+\midrule
+Xác thực người dùng & \textbf{Đăng nhập theo phiên}, 2 vai trò Admin/Viewer & Dễ hiểu, dễ làm, đủ cho một phòng học. & \textbf{JWT}: linh hoạt hơn nhưng phức tạp hơn mức cần. \textbf{OAuth}: phụ thuộc Internet. \\
+\midrule
+Kiểm thử không cần phần cứng & \textbf{Node giả lập} (Python) và \textbf{Wokwi} & Node giả lập cho backend và giao diện; Wokwi chạy chính firmware trên mạch ảo. & Chờ phần cứng mới kiểm thử: tích hợp muộn -- rủi ro tiến độ lớn nhất \tl{Ch5 tr.19}. \\
+\bottomrule
+\end{longtable}
+
+\section{Rủi ro phụ thuộc nhà cung cấp}
+
+Ngăn xếp vận hành là mã nguồn mở, tự triển khai trong LAN; không phụ thuộc dịch vụ trả phí. Ngoại lệ chỉ ở khâu mô phỏng: Wokwi cần license (bản cộng đồng miễn phí, cấp theo thời hạn) và một broker công cộng; cả hai không tham gia hệ thống khi vận hành. Phần cứng là linh kiện phổ thông; giao thức chuẩn mở (MQTT, HTTP, WebSocket, SQL) cho phép thay từng thành phần mà không ảnh hưởng lớp khác \tl{Ch1 tr.22}.

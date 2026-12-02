@@ -1,0 +1,27 @@
+\documentclass[a4paper,12pt]{report}
+\input{preamble}
+\renewcommand{\DocShort}{PMP -- Project Management Plan}
+\renewcommand{\DocTitle}{KẾ HOẠCH QUẢN LÝ DỰ ÁN}
+\renewcommand{\DocSubtitle}{PMP -- Project Management Plan}
+
+\begin{document}
+\pagenumbering{roman}
+
+\begingroup
+    \pagestyle{empty}
+    \include{titlepage_doc}
+\endgroup
+
+\begingroup
+    \pagestyle{empty}
+    \tableofcontents
+    \clearpage
+\endgroup
+
+\pagestyle{fancy}
+\pagenumbering{arabic}
+
+\include{chapters/intro_pmp}
+\include{chapters/chap8}
+
+\end{document}

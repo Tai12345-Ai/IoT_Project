@@ -1,0 +1,77 @@
+\appendix
+\chapter{Phụ lục}
+
+\section{Ma trận truy vết yêu cầu}
+
+\begin{longtable}{L{1.4cm} L{2.4cm} L{5.6cm} L{5.3cm}}
+\caption{Truy vết yêu cầu $\rightarrow$ use case $\rightarrow$ thành phần thiết kế $\rightarrow$ kiểm thử}\\
+\toprule
+\hd{Yêu cầu} & \hd{Use case / BR} & \hd{Thành phần thiết kế (SDD/BOM)} & \hd{Kịch bản kiểm thử (mục B)} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Yêu cầu} & \hd{Use case / BR} & \hd{Thành phần thiết kế (SDD/BOM)} & \hd{Kịch bản kiểm thử (mục B)} \\
+\midrule
+\endhead
+FR-01 & UC01 & Cảm biến (\tref{tab:sensors}{BOM}); firmware tác vụ đo & TC-01 \\
+FR-02 & UC01 & MQTT \texttt{telemetry}; Ingest; bảng \texttt{telemetry} & TC-01, TC-02 \\
+FR-03 & UC02 & Twin service; Twin view; WebSocket & TC-03 \\
+FR-04 & UC03, BR-03 & \texttt{rooms.mode}; \texttt{mode\_policies}; API \texttt{PUT /rooms/\{id\}/mode} & TC-04 \\
+FR-05 & UC04, BR-01--04 & Rule engine; Command dispatcher & TC-04, TC-05 \\
+FR-06 & UC05, BR-04 & API \texttt{commands}; \texttt{actuators.override\_until} & TC-06 \\
+FR-07 & UC06, BR-05 & Analytics; bảng \texttt{alerts}, \texttt{thresholds} & TC-07 \\
+FR-08 & UC06, BR-06 & Analytics (hồi quy); bộ mô phỏng & TC-08 \\
+FR-09 & UC06, BR-07 & Analytics; bảng \texttt{energy\_events} & TC-09 \\
+FR-10 & UC06, BR-08, BR-09 & Cờ chất lượng; LWT; \texttt{last\_seen} & TC-10, TC-11 \\
+FR-11 & UC07 & API telemetry/aggregate; biểu đồ & TC-12 \\
+FR-12 & UC08 & Bảng \texttt{commands}, \texttt{alerts}; API nhật ký & TC-12 \\
+NFR-01 & UC01 & WebSocket; ngân sách Bảng~\ref{tab:latency} & TC-13 \\
+NFR-02 & UC05 & REST $\rightarrow$ MQTT QoS 1; ack & TC-06 \\
+NFR-03 & UC01 & Bộ định thời firmware; chủ đề \texttt{event} & TC-02 \\
+NFR-04 & UC01 A03 & Máy trạng thái firmware; đệm vòng & TC-14 \\
+NFR-05 & -- & \texttt{seq}; gửi bù; tự khởi động lại dịch vụ & Vận hành thử 7 ngày \\
+NFR-06 & BR-08 & Keep-alive; LWT; bộ định thời backend & TC-11 \\
+NFR-07 & UC07 & Lưu 90 ngày; API bắt buộc khoảng thời gian & TC-12 \\
+NFR-08 & UC11 & Đăng nhập phiên + 2 vai trò & TC-15 \\
+NFR-09 & UC10 & Tài khoản MQTT riêng + ACL; bí mật ngoài kho & TC-15 \\
+NFR-10 & -- & PIR, không camera; lược đồ không có PII & Rà soát thiết kế \\
+NFR-11 & UC10 & Chủ đề không chứa khu vực; bảng \texttt{nodes} & TC-16 \\
+NFR-12 & BR-04, BR-09 & Hold last state; cờ chất lượng & TC-10 \\
+\bottomrule
+\end{longtable}
+
+\section{Kịch bản kiểm thử nghiệm thu dự kiến}
+
+Bảng dưới là các kịch bản nghiệm thu chính trên hệ thống hoàn chỉnh. Bốn kịch bản bất lợi bắt buộc \tl{Ch5 tr.15} được đánh dấu (*). Kết quả đã có được ghi ở chương hiện trạng triển khai của báo cáo tổng hợp và SDD.
+
+\begin{longtable}{C{1.1cm} L{6.6cm} L{6.9cm}}
+\caption{Kịch bản kiểm thử nghiệm thu}\\
+\toprule
+\hd{Mã} & \hd{Kịch bản} & \hd{Kết quả mong đợi} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Mã} & \hd{Kịch bản} & \hd{Kết quả mong đợi} \\
+\midrule
+\endhead
+TC-01 & Hà hơi gần cảm biến CO$_2$, che cảm biến sáng, đi qua vùng PIR, làm ấm AHT20 & Giá trị tương ứng thay đổi trên Twin đúng khu vực \\
+TC-02 & Thu 50 bản tin liên tiếp; tạo một sự kiện vượt ngưỡng & Chu kỳ 10 s; sự kiện đến ngay, không chờ chu kỳ \\
+TC-03 & Thay đổi vật lý ở Z1 & Chỉ thẻ Z1 thay đổi \\
+TC-04 & Chuyển lần lượt 4 chế độ, mỗi chế độ thử có/không có người & Trạng thái đèn/quạt khớp từng ô Bảng~\ref{tab:policy} \\
+TC-05 & Tăng nhiệt độ qua ngưỡng quạt (máy sấy tóc ở khoảng cách an toàn) & Quạt bật; không dao động nhờ trễ và thời gian tối thiểu \\
+TC-06 & 20 lệnh thủ công; 1 lệnh khi nút đã rút nguồn & 20/20 thực thi $\le$ 3 s; lệnh tới nút offline báo thất bại \\
+TC-07 & Tạo CO$_2$ vượt 1000 ppm (bộ mô phỏng hoặc thổi hơi) & Cảnh báo đúng thông số, khu vực, thời điểm \\
+TC-08 & Phát lại chuỗi CO$_2$ tăng 20 ppm/phút từ 700 ppm & Cảnh báo dự báo trước khi chạm 1000 ppm \\
+TC-09 & Rời khu vực khi đèn bật, chờ quá $T_{grace}$ (khi đang override) & Có \texttt{energy\_event} và cảnh báo \\
+TC-10 (*) & \textbf{Dữ liệu sai định dạng / sai lệch}: gửi bản tin thiếu trường, giá trị ngoài dải; tháo một cảm biến & Bản tin bị loại hoặc giá trị bị đánh dấu; không có lệnh tự động từ dữ liệu lỗi; các cảm biến khác vẫn chạy \\
+TC-11 & Tắt nguồn một nút & Nút \texttt{offline} trong $\le$ 30 s, có cảnh báo \\
+TC-12 & Nạp dữ liệu mẫu 30 ngày; truy vấn các khoảng thời gian; tra nhật ký & Biểu đồ khớp CSDL; truy vấn $>$ 30 ngày bị từ chối \\
+TC-13 & Đo 20 lần thời điểm gửi và thời điểm giao diện cập nhật & $\le$ 5 s \\
+TC-14 (*) & \textbf{Mất mạng giữa chừng}: tắt router 5 phút rồi bật lại & Nút tự kết nối lại, gửi bù, dấu thời gian đúng thời điểm đo, không trùng \\
+TC-15 & Gọi API quản trị khi chưa đăng nhập/bằng Viewer; nút publish sang chủ đề nút khác & Bị từ chối (401/403; ACL chặn) \\
+TC-16 & Thêm nút thứ tư bằng cấu hình & Dữ liệu và Twin hiển thị, không nạp lại firmware các nút cũ \\
+TC-17 (*) & \textbf{Máy chủ dừng rồi chạy lại}: tắt Docker Compose 2 phút & Nút vào dự phòng cục bộ; hệ thống tự phục hồi $\le$ 2 phút; không mất cấu hình \\
+TC-18 (*) & \textbf{Tải đột biến}: bộ mô phỏng 30 nút ảo gửi đồng thời chu kỳ 1 s trong 10 phút & Không mất bản tin của 2 nút thật; NFR-01 vẫn đạt \\
+\bottomrule
+\end{longtable}
+

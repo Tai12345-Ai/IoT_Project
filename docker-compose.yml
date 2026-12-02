@@ -1,0 +1,62 @@
+name: classtwin
+
+services:
+  mosquitto:
+    build: ./infra/mosquitto
+    environment:
+      ROOM_ID: ${ROOM_ID:-R101}
+      EDGE_HOST_IP: ${EDGE_HOST_IP:-127.0.0.1}
+      MQTT_CORE_PASSWORD: ${MQTT_CORE_PASSWORD:?run python scripts/start.py to create .env}
+      MQTT_NODES: ${MQTT_NODES:?run python scripts/start.py to create .env}
+    ports:
+      - "8883:8883"
+    volumes:
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-pki:/mosquitto/pki
+      - ./infra/certs:/certs
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -u core -P \"$$MQTT_CORE_PASSWORD\" -t '$$SYS/broker/uptime' -C 1 -W 3"]
+      interval: 10s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+  core:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+    ports:
+      - "8000:8000"
+    volumes:
+      - classtwin-data:/data
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    restart: unless-stopped
+
+  simulator:
+    build: ./simulator
+    env_file: .env
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+    depends_on:
+      core:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ntp:
+    build: ./infra/ntp
+    profiles: [ntp]
+    ports:
+      - "123:123/udp"
+    restart: unless-stopped
+
+volumes:
+  mosquitto-data:
+  mosquitto-pki:
+  classtwin-data:

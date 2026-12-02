@@ -1,0 +1,8 @@
+# Nhật ký lỗi
+
+| Mã | Ngày | Triệu chứng | Nguyên nhân | Cách sửa | Kiểm chứng |
+|---|---|---|---|---|---|
+| BUG-001 | 02/12/2026 | Lần chạy Docker đầu tiên: một lệnh có độ trễ -3326 ms; Core gửi lặp nhiều lệnh `auto` trong vài ms (bị `superseded`) | Đồng hồ máy ảo Docker bị chỉnh lùi khoảng 3 s. "Lệnh mới nhất" được chọn theo `created_at`, độ trễ tính bằng đồng hồ tường | Chọn lệnh mới nhất theo thứ tự chèn (`rowid`); đo trễ bằng đồng hồ đơn điệu | `test_clock_stepping_backwards_does_not_flood_commands` (lỗi trước khi sửa, đạt sau khi sửa) |
+| BUG-002 | 02/12/2026 | Kịch bản restart server: dừng Core 45 s, mỗi node mất 5 mẫu | Core đăng ký MQTT bằng phiên tạm (clean session) nên broker không giữ bản tin khi Core tắt | Phiên lưu trữ + QoS 1, tăng hàng đợi broker; dữ liệu giao bù cũ chỉ vào lịch sử | `tests/scenarios.py restart` (mất 15 mẫu trước khi sửa); `test_queued_old_messages_do_not_drive_the_twin` |
+| BUG-003 | 02/12/2026 | Mở dashboard bằng trình duyệt gặp lỗi 500 `sqlite3.InterfaceError`; 300 lượt đọc đồng thời chỉ đạt 223 | Hàm phụ thuộc xác thực khai báo đồng bộ nên chạy trên threadpool, nhiều luồng dùng chung một kết nối SQLite | Chuyển các phụ thuộc sang `async def` để mọi truy cập CSDL chạy trên một event loop | `tests/stack_check.py`, mục đọc đồng thời |
+| BUG-004 | 02/12/2026 | Đồ thị lịch sử: ánh sáng và đèn dao động 50% ↔ 100% liên tục | Cảm biến sáng nhận cả đèn của chính khu; hệ số hiệu chuẩn mặc định bằng 0 nên đèn bật bị hiểu là trời sáng | Đặt hệ số khớp node giả lập; bắt buộc hiệu chuẩn khi lắp node thật | `test_own_light_does_not_cause_oscillation` |

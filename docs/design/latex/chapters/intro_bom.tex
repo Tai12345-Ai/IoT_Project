@@ -1,0 +1,23 @@
+\chapter{Giới thiệu tài liệu}
+
+\section{Mục đích}
+
+Tài liệu \textbf{BOM \& Feasibility Analysis} liệt kê thiết bị, linh kiện, thông số quyết định, số lượng, đơn giá, tổng chi phí và đánh giá tính khả thi, lợi ích dự kiến của prototype \textbf{ClassTwin} (Bước 2 của quy trình mười bước \tl{Ch5 tr.9}). Đây là bản 2, cập nhật ngày 02/12/2026.
+
+Ràng buộc chi phối: \textbf{ngân sách phần cứng tối đa 1.000.000 đồng}. Đơn giá là giá khảo sát trên sàn thương mại điện tử ngày 13/11/2026; đường dẫn từng tin đăng và phương án thay thế nằm trong \texttt{docs/hardware/mua-linh-kien.md}.
+
+\section{Tóm tắt kết quả}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Tổng dự toán $\approx$ 940.000 đồng} (chưa gồm phí vận chuyển) cho 2 nút ESP32-C3 thật; khu vực thứ ba dùng nút giả lập.
+    \item Cảm biến: AHT20 (nhiệt ẩm), PIR HC-SR501 (có người), BH1750 và quang trở (độ sáng), MH-Z19 NDIR (CO$_2$, một cảm biến cho phòng).
+    \item \textbf{Hạn chế chính:} CO$_2$ chỉ đo ở một khu vực; PIR không nhận biết người ngồi yên; biên ngân sách rất mỏng; \textbf{chưa lắp phần cứng nào}.
+    \item FR-01 đáp ứng một phần, cần giảng viên chấp thuận điều chỉnh.
+\end{itemize}
+
+\section{Tài liệu liên quan và quy ước}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{SRS} (yêu cầu FR/NFR, giả định, ràng buộc), \textbf{SDD} (kiến trúc, firmware, lược đồ dữ liệu, hiện trạng triển khai), \textbf{PMP} (kế hoạch, rủi ro).
+    \item Bài giảng IT4735 v2026: Chương 1 mục 1.6 (bài toán kinh tế), Chương 2 mục 2.1.3 (tiêu chí chọn cảm biến), Chương 5 (danh mục vật tư, bảng chân). Ký hiệu \tl{...}: lấy từ tài liệu; \dx: đề xuất của nhóm.
+\end{itemize}

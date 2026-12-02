@@ -1,0 +1,31 @@
+\section{Danh mục tài liệu, sơ đồ và bảng biểu kèm theo}
+
+Đối chiếu với tám thành phần bắt buộc của hồ sơ kỹ thuật \tl{Ch5 tr.22}:
+
+\begin{longtable}{C{0.7cm} L{4.6cm} L{5.4cm} L{4.0cm}}
+\caption{Tình trạng hồ sơ kỹ thuật tại ngày 02/12/2026}\\
+\toprule
+\hd{\#} & \hd{Thành phần} & \hd{Đã có} & \hd{Còn thiếu} \\
+\midrule
+\endhead
+1 & Bảng yêu cầu chức năng, phi chức năng & Bảng~\ref{tab:fr}, Chương 4 & Cập nhật theo góp ý của giảng viên \\
+2 & Danh mục vật tư & Bảng~\ref{tab:bom}; \texttt{docs/hardware/mua-linh-kien.md} & Giá thực mua, hóa đơn \\
+3 & Sơ đồ kiến trúc tổng thể 4 lớp & Hình~\ref{fig:arch}, Bảng~\ref{tab:hops} & Cập nhật sau khi lắp \\
+4 & Sơ đồ đấu nối, bảng chân & Bảng~\ref{tab:pins}; \texttt{firmware/diagram.json} (Wokwi) & Sơ đồ mạch thật, ảnh lắp \\
+5 & Lược đồ CSDL & Bảng~\ref{tab:db}; \texttt{backend/app/schema.sql} & Sơ đồ ERD \\
+6 & Danh sách API & Bảng~\ref{tab:api}, Bảng~\ref{tab:topics}; OpenAPI tại \texttt{/docs}; kiểm thử tự động & Bộ sưu tập Postman (nếu được yêu cầu) \\
+7 & Ảnh giao diện, kịch bản demo & Dashboard đang chạy & Ảnh chụp, kịch bản demo \\
+8 & Nhật ký lỗi và bài học & \texttt{docs/bug-log.md} & Tiếp tục ghi \\
+\bottomrule
+\end{longtable}
+
+Các sơ đồ khác trong tài liệu: sơ đồ use case (Hình~\ref{fig:uc}), sơ đồ hoạt động điều khiển (Hình~\ref{fig:act-control}), sơ đồ tuần tự (Hình~\ref{fig:seq}), trạng thái firmware (Hình~\ref{fig:fsm}), kế hoạch công việc (Hình~\ref{fig:gantt}); sổ rủi ro (Bảng~\ref{tab:risk}).
+
+\section{Các điểm xin ý kiến giảng viên}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Có chấp nhận \textbf{điều chỉnh FR-01}: CO$_2$ đo bằng một cảm biến NDIR ở mức phòng thay vì tại từng khu vực?
+    \item Ngưỡng mặc định (CO$_2$ 1000/1500 ppm, quạt 27--28$^\circ$C, $T_{hold}$ 5 phút, $T_{grace}$ 5 phút) đã hợp lý cho mục đích minh họa chưa?
+    \item Edge server trong LAN thay cho đám mây có phù hợp yêu cầu học phần không?
+    \item Có chấp nhận 2 khu vực phần cứng thật + 1 khu vực giả lập, và cảm biến PIR (hạn chế với người ngồi yên) cho phạm vi bài tập lớn?
+\end{enumerate}

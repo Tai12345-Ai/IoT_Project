@@ -1,0 +1,43 @@
+\chapter{Giới thiệu tài liệu}
+
+\section{Mục đích}
+
+Tài liệu \textbf{SDD -- System Design Document} trình bày thiết kế hệ thống IoT của \textbf{ClassTwin} theo kiến trúc bốn lớp \tl{Ch5 tr.10--11}, lập luận lựa chọn công nghệ và hiện trạng triển khai. Đây là bản 2, cập nhật theo mã nguồn ngày 02/12/2026.
+
+Người đọc dự kiến: giảng viên, thành viên nhóm và nhóm khác tiếp nhận hệ thống. Phần mềm máy chủ, dashboard và node giả lập đã hiện thực; firmware mới chạy trên Wokwi; \textbf{chưa lắp phần cứng thật}.
+
+\section{Phạm vi tài liệu}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Chương 2:} kiến trúc bốn lớp, chặng truyền thông, luồng dữ liệu và điều khiển, giao diện MQTT, firmware và Wokwi, Digital Twin, lược đồ CSDL, API, giao diện, an toàn thông tin.
+    \item \textbf{Chương 3:} lựa chọn công nghệ, phương án thay thế và lý do loại.
+    \item \textbf{Chương 4:} mức độ hoàn thành, kết quả kiểm thử, lỗi đã sửa, việc còn lại.
+\end{itemize}
+
+\section{Đầu vào thiết kế từ SRS}
+
+Các yêu cầu sau \textit{định hình kiến trúc} (đặc tả đầy đủ trong tài liệu SRS):
+
+\begin{longtable}{L{2.2cm} L{6.2cm} L{6.3cm}}
+\caption{Yêu cầu dẫn dắt thiết kế}\\
+\toprule
+\hd{Mã} & \hd{Yêu cầu tóm tắt} & \hd{Quyết định thiết kế tương ứng} \\
+\midrule
+\endhead
+FR-02 & ESP32 gửi qua Wi-Fi bằng MQTT & Chặng thiết bị -- máy chủ dùng MQTT, tài khoản riêng từng nút \\
+FR-03 & Digital Twin theo khu vực & Twin: reported/desired/occupancy/trạng thái đồng bộ \\
+FR-05, FR-06 & Điều khiển tự động + ghi đè & Bộ luật có thứ tự ưu tiên; lệnh có ack \\
+NFR-01, NFR-02 & Trễ $\le$ 5 s / $\le$ 3 s & WebSocket đẩy; MQTT QoS 1 trong LAN \\
+NFR-04, NFR-06 & Tự kết nối lại; offline sau 30 s & Máy trạng thái firmware; keep-alive + LWT \\
+NFR-08, NFR-09 & Xác thực; bí mật riêng từng thiết bị & Đăng nhập phiên, 2 vai trò; tài khoản MQTT + ACL \\
+NFR-11 & $\ge$ 3 khu vực, thêm nút bằng cấu hình & Chủ đề không chứa khu vực; bảng \texttt{nodes} \\
+Ngân sách & Phần cứng $\le$ 1.000.000 đ & ESP32-C3, cảm biến phổ thông, một cảm biến CO$_2$ NDIR \\
+\bottomrule
+\end{longtable}
+
+\section{Tài liệu liên quan và quy ước}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{SRS} -- đặc tả yêu cầu; \textbf{BOM \& Feasibility} -- linh kiện, chi phí; \textbf{PMP} -- phân công, kế hoạch, rủi ro; \textbf{Project Analysis \& Design Report} -- báo cáo tổng hợp.
+    \item Bài giảng IT4735 v2026 và đề cương ClassTwin. Ký hiệu \tl{...}: lấy từ tài liệu kèm số trang; \dx: đề xuất của nhóm.
+\end{itemize}

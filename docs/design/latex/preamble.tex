@@ -1,0 +1,113 @@
+
+% ===== BASIC PACKAGES =====
+\usepackage{a4wide}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+
+% ===== GRAPHICS =====
+\usepackage{graphicx}
+\graphicspath{{images/}}
+\usepackage{xcolor}
+
+% ===== DIAGRAMS =====
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,shapes.geometric,backgrounds}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+
+% ===== TABLES =====
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{colortbl}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\COt}{\texorpdfstring{CO$_2$}{CO2}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}m{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}m{#1}}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% ===== MATH =====
+\usepackage{amsmath,amssymb}
+
+% ===== FORMATTING =====
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage{fancyvrb}
+\usepackage{xspace}
+
+% ===== HYPERLINKS =====
+\usepackage[
+    bookmarks=true,
+    hidelinks,
+    colorlinks=true,
+    urlcolor=blue,
+    linkcolor=black
+]{hyperref}
+
+% ===== PAGE STYLE =====
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textbf{ClassTwin - IT4735}}
+\rhead{\small\DocShort}
+\rfoot{Trang \thepage\ / \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\setlength{\headheight}{15pt}
+
+% ===== CHAPTER/SECTION FORMATTING =====
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{16pt}{\Huge}
+\titleformat{\section}
+  {\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries}{\thesubsection}{1em}{}
+
+% ===== PROJECT MACROS =====
+% \tl{...}: thông tin lấy từ tài liệu (đề cương / bài giảng IT4735)
+% \dx     : đề xuất của nhóm (chưa có trong tài liệu, cần GV góp ý)
+\newcommand{\tl}[1]{\textcolor{blue!55!black}{\small[TL: #1]}}
+\newcommand{\dx}{\textcolor{orange!80!black}{\small\textbf{[ĐX]}}\xspace}
+% Bảng có tiêu đề kiểu SRS (caption ở trên bảng)
+\newcommand{\srscap}[1]{\captionsetup{type=table}\caption{#1}}
+\newcommand{\hd}[1]{\cellcolor{thead}\textbf{#1}}
+\definecolor{hustblue}{HTML}{003366}
+\definecolor{lA}{HTML}{E3F2FD}
+\definecolor{lB}{HTML}{E8F5E9}
+\definecolor{lC}{HTML}{FFF8E1}
+\definecolor{lD}{HTML}{F3E5F5}
+\definecolor{thead}{HTML}{DCE6F1}
+\newcommand{\topic}[1]{\texttt{\small #1}}
+
+
+% ===== MULTI-DOCUMENT SUPPORT =====
+% Mỗi tài liệu gốc (main, srs, sdd, bom, pmp) \input preamble này rồi đặt \combinedtrue nếu là báo cáo tổng hợp.
+\newif\ifcombined
+\providecommand{\DocShort}{Bản 2}
+\providecommand{\DocTitle}{BÁO CÁO BÀI TẬP LỚN NHÓM}
+\providecommand{\DocSubtitle}{}
+% Tên tài liệu/chương được tham chiếu, tùy theo đang biên dịch báo cáo tổng hợp hay tài liệu riêng
+\newcommand{\DSRS}{\ifcombined Chương 1--4\else tài liệu SRS\fi}
+\newcommand{\DSDD}{\ifcombined Chương 5 và 7\else tài liệu SDD\fi}
+\newcommand{\DSDDs}{\ifcombined Ch.5\else SDD\fi}
+\newcommand{\DBOM}{\ifcombined Chương 6\else tài liệu BOM \& Feasibility\fi}
+\newcommand{\DPMP}{\ifcombined Chương 8\else tài liệu PMP\fi}
+% Tham chiếu chéo an toàn: nếu nhãn nằm ở tài liệu khác thì in văn bản thay thế
+\makeatletter
+\newcommand{\xref}[2]{\@ifundefined{r@#1}{#2}{\ref{#1}}}
+\newcommand{\tref}[2]{\@ifundefined{r@#1}{#2}{Bảng~\ref{#1}}}
+\newcommand{\fref}[2]{\@ifundefined{r@#1}{#2}{Hình~\ref{#1}}}
+\makeatother

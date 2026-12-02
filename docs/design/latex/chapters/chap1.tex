@@ -1,0 +1,110 @@
+\chapter{Giới thiệu}
+
+\section{Mục đích tài liệu}
+
+Tài liệu này đặc tả các yêu cầu đối với hệ thống \textbf{ClassTwin}, làm cơ sở cho phân tích yêu cầu, thiết kế hệ thống IoT, xây dựng và kiểm thử trong bài tập lớn học phần IT4735 -- IoT và Ứng dụng. Bản đầu là sản phẩm của \textbf{Project Checkpoint 1}, tương ứng với Bước 1--4 trong quy trình mười bước: đặc tả yêu cầu, lựa chọn thiết bị, kiến trúc bốn lớp, lựa chọn giao thức và nền tảng lưu trữ \tl{Ch5 tr.7--11}.
+
+Người đọc dự kiến gồm giảng viên học phần, các thành viên nhóm AUREN (người phân tích, thiết kế, lập trình firmware, backend, giao diện và kiểm thử), và nhóm khác tiếp nhận hệ thống trong phép thử bàn giao \tl{Ch5 tr.17}.
+
+\ifcombined
+Đây là \textbf{báo cáo tổng hợp} (Project Analysis \& Design Report): SRS (Chương 1--4), SDD (Chương 5 và 7), BOM \& Feasibility (Chương 6), PMP (Chương 8) và hiện trạng triển khai (Chương 9).
+\else
+Tài liệu này là \textbf{SRS} trong bộ hồ sơ Checkpoint 1, đáp ứng các mục 1, 2, 3 theo yêu cầu của giảng viên: mô tả \textit{hệ thống phải làm gì} và \textit{làm tốt đến mức nào}, không áp đặt công nghệ trừ khi đề cương đã yêu cầu (ESP32, Wi-Fi, MQTT). Thiết kế được trình bày trong tài liệu SDD, thiết bị và chi phí trong tài liệu BOM \& Feasibility, tổ chức thực hiện trong tài liệu PMP.
+\fi
+
+\textbf{Trạng thái (bản 2, 02/12/2026):} phần mềm máy chủ, broker, dashboard và node giả lập đã được hiện thực và kiểm thử; firmware mới chạy trên mạch mô phỏng Wokwi; \textbf{chưa lắp phần cứng thật}. Yêu cầu trong tài liệu là mục tiêu của hệ thống hoàn chỉnh; kết quả đã đạt được ghi riêng ở chương hiện trạng triển khai của báo cáo tổng hợp và SDD.
+
+\section{Phạm vi}
+
+ClassTwin là hệ thống IoT xây dựng \textit{Digital Twin} (bản sao số) của một phòng học, phản ánh trạng thái lớp học theo thời gian thực và điều khiển thiết bị theo ngữ cảnh sử dụng \tl{Đề cương, mục 1.1}. Hệ thống cung cấp các chức năng chính sau:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Các nút ESP32 đặt tại từng khu vực đo nhiệt độ, độ ẩm, CO$_2$, độ rọi và trạng thái có người, gửi dữ liệu qua Wi-Fi bằng MQTT tới máy chủ \tl{Đề cương, mục 1.4}.
+    \item Hệ thống duy trì Digital Twin theo từng khu vực, gồm thông số môi trường, occupancy và trạng thái thiết bị.
+    \item Quản trị viên chọn chế độ hoạt động (Lecture, Presentation, Group Work, Empty); hệ thống tự động bật/tắt đèn LED và quạt mini minh họa theo occupancy, môi trường và chế độ; quản trị viên có thể ghi đè thủ công.
+    \item Hệ thống cảnh báo khi thông số vượt ngưỡng, cảnh báo sớm theo xu hướng CO$_2$, phát hiện lãng phí năng lượng và lỗi cảm biến/thiết bị.
+    \item Dashboard web cho phép xem trạng thái hiện tại, lịch sử, biểu đồ, nhật ký cảnh báo và lệnh điều khiển.
+    \item Người xem (tài khoản thường) chỉ được xem; các chức năng cấu hình và điều khiển yêu cầu xác thực với vai trò quản trị \tl{Đề cương, NFR-08}.
+\end{itemize}
+
+Prototype dự kiến gồm \textbf{2 khu vực có phần cứng thật} và \textbf{1 khu vực mô phỏng} bằng bộ mô phỏng nút (đề cương cho phép 2--3 khu vực; NFR-11 được kiểm chứng bằng nút thật kết hợp nút mô phỏng), với \textbf{ngân sách phần cứng tối đa 1.000.000 đồng} \dx. Hệ thống \textbf{không} nhận dạng khuôn mặt, \textbf{không} suy luận mức độ tập trung của sinh viên, \textbf{không} điều khiển HVAC công suất lớn \tl{Đề cương, mục 1.4}.
+
+\section{Thuật ngữ}
+
+Mục này định nghĩa các thuật ngữ chính dùng trong tài liệu, bảo đảm cách hiểu thống nhất về miền bài toán, tác nhân, dữ liệu và chức năng điều khiển.
+
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{C{0.8cm} L{2.6cm} L{5.0cm} L{3.0cm} L{3.2cm}}
+\caption{Bảng thuật ngữ của ClassTwin}\label{tab:glossary}\\
+\toprule
+\hd{STT} & \hd{Thuật ngữ} & \hd{Định nghĩa} & \hd{Ví dụ} & \hd{Ghi chú} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{STT} & \hd{Thuật ngữ} & \hd{Định nghĩa} & \hd{Ví dụ} & \hd{Ghi chú} \\
+\midrule
+\endhead
+1 & ClassTwin & Hệ thống IoT Digital Twin nhận biết ngữ cảnh cho lớp học được đặc tả trong tài liệu này. & -- & Phạm vi: một phòng, 3 khu vực. \\
+2 & Digital Twin & Mô hình số của phòng học gồm trạng thái đo được (\textit{reported}), trạng thái mong muốn (\textit{desired}), ngữ cảnh và tình trạng thiết bị, đồng bộ liên tục với thực tế. & Twin khu vực Z1: 27,4$^\circ$C, 860 ppm, có người, đèn 100\% & Không phải mô hình 3D; hiển thị dạng sơ đồ 2D. \\
+3 & Khu vực (zone) & Một phần diện tích lớp học do một nút cảm biến phụ trách. & Z1 -- dãy đầu gần bảng & Có vai trò \texttt{front}/\texttt{middle}/\texttt{back}. \\
+4 & Nút (node) & Bo ESP32 kèm cảm biến và cơ cấu chấp hành của một khu vực. & \texttt{node-z1} & Mỗi nút có định danh và thông tin xác thực riêng (NFR-09). \\
+5 & Occupancy & Trạng thái có/không có người của khu vực, sau khi đã lọc nhiễu. & \texttt{occupied = true} & Không chứa thông tin định danh cá nhân (NFR-10). \\
+6 & Chế độ (mode) & Ngữ cảnh giảng dạy của phòng quyết định chính sách điều khiển. & Presentation Mode & Bốn chế độ: Lecture, Presentation, Group Work, Empty. \\
+7 & Chính sách chế độ & Bảng quy định trạng thái đèn/quạt mong muốn theo chế độ và vai trò khu vực. & Presentation: đèn front 20\% & Quản trị viên cấu hình được. \\
+8 & Manual override & Lệnh thủ công của quản trị viên, ưu tiên hơn điều khiển tự động trong thời hạn xác định. & Bật quạt Z2 trong 30 phút & Có thời hạn và nhật ký. \\
+9 & Telemetry & Dữ liệu đo định kỳ do nút gửi lên, chỉ đọc. & T, RH, CO$_2$, độ sáng, presence & \tl{Ch2-P1 tr.17} \\
+10 & State & Trạng thái hiện thời của thiết bị, đọc/ghi, cập nhật ít thường xuyên. & Đèn Z1 = 50\% & \tl{Ch2-P1 tr.18} \\
+11 & Command & Hành động máy chủ yêu cầu thiết bị thực hiện. & \texttt{set light 20} & \tl{Ch2-P1 tr.19}; có xác nhận (ack). \\
+12 & Cảnh báo (alert) & Thông báo khi phát hiện điều kiện bất thường; có vòng đời mở -- xác nhận -- đóng. & CO$_2$ Z3 $>$ 1000 ppm & Loại: ngưỡng, dự báo, lãng phí, lỗi, mất kết nối. \\
+13 & Cảnh báo dự báo & Cảnh báo phát ra khi xu hướng CO$_2$ cho thấy sẽ vượt ngưỡng trong khoảng thời gian cấu hình. & ``Z2 dự kiến vượt 1000 ppm sau 8 phút'' & FR-08. \\
+14 & Energy waste & Khu vực không có người nhưng đèn hoặc quạt vẫn hoạt động quá thời gian ân hạn. & Z3 trống 12 phút, đèn bật & FR-09. \\
+15 & Cờ chất lượng & Nhãn đánh giá độ tin cậy của một giá trị đo: \texttt{good}/\texttt{suspect}/\texttt{bad}. & CO$_2$ = 6500 ppm $\rightarrow$ \texttt{bad} & Dữ liệu không \texttt{good} không dùng cho điều khiển. \\
+16 & Edge server & Máy chủ đặt tại chỗ trong mạng LAN chạy broker, backend, CSDL và web. & Laptop của nhóm chạy Docker Compose & Không phụ thuộc Internet. \\
+17 & MQTT broker & Máy chủ trung gian nhận và phân phối bản tin theo chủ đề (topic). & Eclipse Mosquitto & \tl{Ch3-P1 tr.33} \\
+18 & QoS / Retained / LWT & Mức bảo đảm giao nhận; bản tin được broker lưu giữ; ``di chúc'' broker phát khi client mất kết nối bất thường. & QoS 1; trạng thái \texttt{offline} & \tl{Ch2-P5 tr.126} \\
+19 & Admin & Người dùng có quyền quản trị: đổi chế độ, override, cấu hình ngưỡng. & Giảng viên phụ trách phòng & Phải đăng nhập. \\
+20 & Viewer & Người dùng chỉ có quyền xem. & Cán bộ kỹ thuật & Phải đăng nhập. \\
+21 & CO$_2$ NDIR & Phép đo CO$_2$ bằng hấp thụ hồng ngoại không tán sắc (cảm biến MH-Z19). & 850 ppm & Đặt ở khu Z1, dùng cho cả phòng; xem \DBOM. \\
+22 & Nút mô phỏng & Chương trình phát bản tin MQTT giống nút thật, dùng cho khu vực thứ ba, kiểm thử tải và kịch bản CO$_2$. & \texttt{node-z3} & Có tài khoản MQTT riêng như nút thật. \\
+\bottomrule
+\end{longtable}
+
+\textbf{Chữ viết tắt:} FR -- yêu cầu chức năng; NFR -- yêu cầu phi chức năng; UC -- ca sử dụng; BOM -- danh mục vật tư; CapEx/OpEx/TCO -- chi phí đầu tư/vận hành/tổng chi phí sở hữu \tl{Ch1 tr.77}; SRS -- Software Requirements Specification; RBAC -- phân quyền theo vai trò; NTP -- giao thức đồng bộ thời gian.
+
+\section{Quy ước trình bày}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \tl{...}: nội dung lấy từ tài liệu, kèm tên và số trang (``tr.'' là số trang của tệp PDF; riêng Ch2-P2/P4/P5 dùng số slide in trên trang, ví dụ Ch2-P5 tr.126). \textit{Đề cương} = \texttt{ClassTwin\_AUREN\_IoT}; \textit{Ch1}, \textit{Ch5} = bài giảng IT4735 v2026 Chương 1, 5; \textit{Ch2-P1/P2/P4/P5} = các phần của Chương 2; \textit{Ch3-P1} = Chương 3 phần 1.
+    \item \dx: \textbf{đề xuất của nhóm} (phương án, tham số, giả định chưa có trong tài liệu) -- cần giảng viên góp ý. Mọi giá trị mặc định (ngưỡng, chu kỳ, thời gian chờ) đều cấu hình được.
+    \item Mã FR-xx, NFR-xx giữ nguyên theo đề cương để truy vết. Mã bổ sung: UCxx (ca sử dụng), BR-xx (quy tắc nghiệp vụ), USA/REL/PER/SUP/SEC-xx (yêu cầu bổ sung), R-xx (rủi ro).
+    \item Mức ưu tiên MoSCoW: \textbf{M} (bắt buộc), \textbf{S} (nên có), \textbf{C} (có thể cắt khi thu hẹp phạm vi).
+\end{itemize}
+
+\section{Thông tin nhóm}
+
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+\begin{tabular}{|c|l|L{8.6cm}|}
+\hline
+\hd{STT} & \hd{Họ và tên} & \hd{Vai trò đề xuất (\DPMP)} \\
+\hline
+1 & Ngô Vũ Minh & Trưởng nhóm -- điều phối, tích hợp, kiểm thử, an toàn thông tin \\
+2 & Vũ Tuấn Minh & Phụ trách thiết bị: phần cứng, đấu nối, firmware \\
+3 & Trần Hoài Nam & Phụ trách backend: broker, CSDL, API, bộ luật \\
+4 & Đỗ Văn Tài & Phụ trách giao diện: dashboard, Digital Twin view \\
+\hline
+\end{tabular}
+\end{center}
+
+\section{Tài liệu tham khảo}
+
+\begin{enumerate}[leftmargin=1.8em,label={[\arabic*]}]
+    \item Nhóm AUREN, \textit{Đề cương ClassTwin -- Hệ thống Digital Twin nhận biết ngữ cảnh cho lớp học thông minh}, 10/2026.
+    \item P. N. Hưng, N. Đ. Thuận, Đ. T. Linh, \textit{IT4735 IoT và Ứng dụng -- Chương 5: Project -- Thiết kế và xây dựng hệ thống IoT}, SoICT, ĐHBK Hà Nội, v2026. \textbf{(Tài liệu định hướng chính.)}
+    \item Như trên, \textit{Chương 1: Tổng quan về IoT} (kiến trúc bốn lớp mục 1.2; bài toán kinh tế mục 1.6).
+    \item Như trên, \textit{Chương 2: Các công nghệ IoT} (cảm biến 2.1; chuẩn truyền thông 2.2; giao thức tầng ứng dụng 2.3).
+    \item Như trên, \textit{Chương 3 (phần 1): Lập trình giao tiếp dữ liệu (HTTP, MQTT, AMQP, CoAP) và lập trình ESP32}.
+    \item OASIS, \textit{MQTT Version 5.0}, 2019 (nhắc tại Ch3-P1 tr.58).
+    \item Datasheet của nhà sản xuất các linh kiện trong \DBOM{} (Espressif ESP32-C3; Aosong AHT20; ROHM BH1750; Winsen MH-Z19; mô-đun PIR HC-SR501). \textit{Thông số sẽ được đối chiếu khi mua; tài liệu này không khẳng định thông số chưa kiểm tra.}
+    \item Đ. V. Tài, \textit{Software Requirement Specification -- AIMS}, v1.2, 2026 -- mẫu trình bày bảng đặc tả được dùng cho Chương 1--4.
+\end{enumerate}

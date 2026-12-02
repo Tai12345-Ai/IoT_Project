@@ -1,0 +1,539 @@
+\chapter{Đặc tả yêu cầu chi tiết}
+
+Chương này đặc tả chi tiết các yêu cầu chức năng. Mục 3.1 giữ nguyên bảng yêu cầu chức năng của đề cương \tl{Đề cương, Chương 2}, bổ sung mức ưu tiên MoSCoW \dx{} để phục vụ thu hẹp phạm vi khi cần \tl{Ch5 tr.20}. Các mục 3.2--3.7 đặc tả các use case quan trọng nhất theo cấu trúc: mã, mô tả ngắn, tác nhân, tiền điều kiện, luồng sự kiện chính, luồng thay thế, dữ liệu vào/ra, hậu điều kiện. Mục 3.8 gom các quy tắc nghiệp vụ (BR) mà nhiều use case dùng chung. Đặc tả mô tả hành vi quan sát được từ bên ngoài, đủ chi tiết cho thiết kế và kiểm thử.
+
+\section{Bảng yêu cầu chức năng}
+
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{C{1.3cm} L{7.3cm} C{0.9cm} L{5.1cm}}
+\caption{Yêu cầu chức năng và tiêu chí kiểm chứng}\label{tab:fr}\\
+\toprule
+\hd{Mã} & \hd{Yêu cầu chức năng} & \hd{ƯT} & \hd{Tiêu chí kiểm chứng} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Mã} & \hd{Yêu cầu chức năng} & \hd{ƯT} & \hd{Tiêu chí kiểm chứng} \\
+\midrule
+\endhead
+FR-01 & Hệ thống phải thu thập được tối thiểu các thông số: nhiệt độ, độ ẩm, nồng độ CO$_2$, độ rọi và trạng thái có người tại các khu vực được triển khai. & M & Thay đổi điều kiện tại từng cảm biến và kiểm tra giá trị tương ứng xuất hiện trên hệ thống. \\
+\midrule
+FR-02 & Các nút ESP32 phải gửi dữ liệu cảm biến lên máy chủ qua Wi-Fi bằng MQTT; dữ liệu nhận được phải được lưu kèm định danh thiết bị và dấu thời gian. & M & Đối chiếu bản tin MQTT với bản ghi trong cơ sở dữ liệu. \\
+\midrule
+FR-03 & Hệ thống phải xây dựng \textit{Digital Twin} (bản sao số) của lớp học, hiển thị trạng thái từng khu vực gồm thông số môi trường, \textit{occupancy} (mức sử dụng) và trạng thái thiết bị. & M & Thay đổi trạng thái vật lý và kiểm tra giao diện phản ánh đúng khu vực tương ứng. \\
+\midrule
+FR-04 & Người dùng phải có thể chọn các chế độ hoạt động: \textit{Lecture Mode} (giảng bài), \textit{Presentation Mode} (thuyết trình), \textit{Group Work Mode} (làm việc nhóm) và \textit{Empty Mode} (phòng trống). & S & Chuyển lần lượt từng chế độ và kiểm tra cấu hình điều khiển thay đổi đúng theo chế độ đã chọn. \\
+\midrule
+FR-05 & Hệ thống phải tự động bật/tắt đèn và quạt minh họa dựa trên trạng thái có người, thông số môi trường và chế độ hoạt động hiện tại. & M & Tạo các tình huống có/không có người và thay đổi nhiệt độ/ánh sáng để kiểm tra hành động điều khiển. \\
+\midrule
+FR-06 & Người dùng có quyền quản trị phải có thể thực hiện \textit{manual override} (ghi đè thủ công), gồm bật/tắt thiết bị và tạm thời vô hiệu điều khiển tự động. & M & Gửi lệnh thủ công trên giao diện và kiểm tra thiết bị thực thi đúng, trạng thái được cập nhật lại. \\
+\midrule
+FR-07 & Hệ thống phải giám sát chất lượng môi trường lớp học và cảnh báo khi nhiệt độ, độ ẩm, CO$_2$ hoặc độ rọi vượt ngoài ngưỡng cấu hình. & M & Tạo giá trị vượt ngưỡng và kiểm tra cảnh báo xuất hiện đúng thông số, thời điểm và khu vực. \\
+\midrule
+FR-08 & Hệ thống phải tính xu hướng tăng CO$_2$ từ chuỗi dữ liệu gần nhất và đưa ra cảnh báo sớm khi dự báo nồng độ có khả năng vượt ngưỡng trong khoảng thời gian cấu hình. & C & Cấp chuỗi dữ liệu CO$_2$ tăng đều và kiểm tra hệ thống phát sinh cảnh báo dự báo trước khi vượt ngưỡng thực tế. \\
+\midrule
+FR-09 & Hệ thống phải phát hiện \textit{energy waste} (lãng phí năng lượng) khi khu vực không có người nhưng đèn hoặc quạt vẫn hoạt động; đồng thời lưu lại thời gian xảy ra sự kiện để phục vụ thống kê. & S & Mô phỏng khu vực trống trong khi thiết bị đang bật và kiểm tra cảnh báo cùng bản ghi sự kiện. \\
+\midrule
+FR-10 & Hệ thống phải phát hiện lỗi cơ bản như cảm biến gửi giá trị bất thường, nút thiết bị mất kết nối hoặc dữ liệu không được cập nhật trong thời gian cho phép. & M & Ngắt một nút hoặc gửi giá trị ngoài dải hợp lý và kiểm tra hệ thống đánh dấu lỗi thay vì dùng dữ liệu đó cho điều khiển tự động. \\
+\midrule
+FR-11 & \textit{Dashboard} (bảng điều khiển) phải cho phép xem dữ liệu hiện tại, lịch sử theo khoảng thời gian và biểu đồ của các thông số chính. & M & Chọn một khoảng thời gian đã có dữ liệu và đối chiếu biểu đồ với dữ liệu lưu trong cơ sở dữ liệu. \\
+\midrule
+FR-12 & Hệ thống phải lưu lịch sử cảnh báo và hành động điều khiển, cho phép người quản trị tra cứu lại theo thời gian và khu vực. & S & Tạo một số cảnh báo và lệnh điều khiển, sau đó truy vấn và kiểm tra đầy đủ lịch sử. \\
+\bottomrule
+\end{longtable}
+
+\textbf{Nhận xét phản biện} \dx:
+\begin{itemize}[leftmargin=1.5em]
+    \item FR-08 xếp mức C: có thể thay bằng cảnh báo ngưỡng FR-07 nếu phải thu hẹp phạm vi ở tuần 8 -- quyết định kỹ thuật có chủ đích, không phải thất bại \tl{Ch5 tr.20}.
+    \item FR-05 nêu ``thông số môi trường'' chung chung, không kiểm chứng được nếu không có luật cụ thể; nhóm cụ thể hóa bằng bảng chính sách BR-03 và luật quạt/độ rọi.
+    \item FR-01 đòi hỏi đo CO$_2$ tại \textit{từng} khu vực. Với ngân sách 1.000.000 đồng chỉ mua được một cảm biến CO$_2$ NDIR. Nhóm đề xuất \textbf{điều chỉnh FR-01}: đo nhiệt độ, độ ẩm, độ sáng, có người tại từng khu vực; \textbf{CO$_2$ đo tại một khu vực, dùng cho cả phòng}. Đây là điểm xin ý kiến giảng viên.
+\end{itemize}
+
+% =====================================================================
+\section{Use case UC01 -- Gửi dữ liệu đo}
+
+\textbf{1. Mã use case:} UC01 \hfill \textbf{Yêu cầu:} FR-01, FR-02, FR-10, NFR-01, NFR-03, NFR-04
+
+\textbf{2. Mô tả ngắn:} Nút cảm biến đọc các cảm biến theo chu kỳ, đóng gói và gửi bản tin telemetry lên broker; hệ thống kiểm tra, gán cờ chất lượng, lưu và cập nhật Digital Twin, đẩy cập nhật lên dashboard. Sự kiện quan trọng được gửi ngay, không chờ chu kỳ kế tiếp.
+
+\textbf{3. Tác nhân:} \textit{Nút cảm biến} (chính); \textit{Admin/Viewer} (nhận cập nhật gián tiếp qua dashboard).
+
+\textbf{4. Tiền điều kiện:}
+\begin{itemize}[leftmargin=1.5em,nosep]
+    \item PRE-01: Nút đã được đăng ký (UC10), có định danh và thông tin xác thực hợp lệ.
+    \item PRE-02: Nút đã kết nối Wi-Fi và broker; thời gian đã đồng bộ NTP (mẫu chưa có giờ được máy chủ gán thời điểm nhận và không được đệm gửi bù).
+\end{itemize}
+
+\textbf{5. Luồng sự kiện chính}
+
+\begin{longtable}{C{1.0cm} L{13.7cm}}
+\caption{Luồng sự kiện chính của UC01}\\
+\toprule
+\hd{Bước} & \hd{Trách nhiệm và hành vi yêu cầu} \\
+\midrule
+\endhead
+1 & Đến chu kỳ đo (mặc định 10 s), nút đọc nhiệt độ, độ ẩm, CO$_2$, độ rọi và trạng thái hiện diện. \\
+2 & Nút bỏ qua giá trị của cảm biến đọc lỗi; dải vật lý được máy chủ kiểm tra ở bước 5 (BR-09). \\
+3 & Nút đóng gói bản tin JSON gồm định danh nút, mã phiên khởi động, số thứ tự, dấu thời gian UTC (ms) và các giá trị đo; gửi lên chủ đề telemetry với QoS 1. \\
+4 & Hệ thống nhận bản tin, xác thực nút gửi đúng chủ đề của chính nó, kiểm tra định dạng và phiên bản lược đồ. \\
+5 & Hệ thống loại bản ghi trùng (cùng định danh nút và dấu thời gian), gán cờ chất lượng cho từng giá trị (BR-09). \\
+6 & Hệ thống lưu bản ghi vào CSDL kèm định danh nút, dấu thời gian đo và thời điểm nhận. \\
+7 & Hệ thống cập nhật phần \textit{reported} và \textit{health} của Twin khu vực tương ứng; tính lại occupancy (BR-01). \\
+8 & Hệ thống đẩy bản cập nhật Twin tới các dashboard đang mở qua WebSocket. Use case kết thúc thành công; Twin thay đổi kích hoạt UC04 và UC06. \\
+\bottomrule
+\end{longtable}
+
+\textbf{6. Luồng thay thế}
+
+\begin{longtable}{C{0.9cm} L{1.8cm} L{3.6cm} L{5.4cm} L{2.6cm}}
+\caption{Luồng thay thế của UC01}\\
+\toprule
+\hd{STT} & \hd{Vị trí} & \hd{Điều kiện} & \hd{Hành động} & \hd{Tiếp tục tại} \\
+\midrule
+\endhead
+A01 & Bước 1 & Một cảm biến không phản hồi & Nút bỏ trường tương ứng; các giá trị khác vẫn gửi (NFR-12). & Bước 3 \\
+A02 & Bước 1 & PIR phát hiện chuyển động mới hoặc người dùng bấm nút & Nút gửi ngay bản tin sự kiện, không chờ chu kỳ (NFR-03). Sự kiện vượt ngưỡng cục bộ chưa hiện thực. & Bước 4 \\
+A03 & Bước 3 & Mất kết nối Wi-Fi/MQTT & Nút lưu mẫu vào bộ đệm vòng, thử kết nối lại định kỳ (NFR-04); khi kết nối lại gửi bù với dấu thời gian gốc. & Bước 3 \\
+A04 & Bước 4 & Nút gửi sai chủ đề hoặc sai thông tin xác thực & Broker từ chối theo tài khoản và ACL. & Kết thúc \\
+A05 & Bước 4 & Bản tin sai định dạng, quá lớn, hoặc thời gian ngoài khoảng cho phép & Hệ thống loại bản tin và ghi lại lý do để tra cứu. & Kết thúc \\
+A06 & Bước 5 & Bản ghi trùng (gửi lại sau mất mạng) & Bỏ qua bản ghi trùng, không tạo bản ghi mới. & Kết thúc \\
+A07 & Bước 5 & Dữ liệu gửi bù hoặc đã cũ & Chỉ ghi vào lịch sử, không ghi đè trạng thái hiện tại của Twin. & Bước 6 \\
+\bottomrule
+\end{longtable}
+
+\textbf{7. Dữ liệu đầu vào}
+
+\begin{longtable}{C{0.8cm} L{2.2cm} L{3.4cm} C{1.4cm} L{3.4cm} L{3.4cm}}
+\caption{Dữ liệu đầu vào của bản tin telemetry}\\
+\toprule
+\hd{STT} & \hd{Trường} & \hd{Mô tả} & \hd{Bắt buộc} & \hd{Điều kiện hợp lệ} & \hd{Ví dụ} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{STT} & \hd{Trường} & \hd{Mô tả} & \hd{Bắt buộc} & \hd{Điều kiện hợp lệ} & \hd{Ví dụ} \\
+\midrule
+\endhead
+1 & \texttt{v} & Phiên bản lược đồ & Có & Bằng 1 & 1 \\
+2 & \texttt{node} & Định danh nút & Có & Trùng nút trong chủ đề & \texttt{node-z1} \\
+3 & \texttt{boot\_id} & Mã phiên khởi động & Có & Tối đa 32 ký tự & \texttt{f6be408d} \\
+4 & \texttt{seq} & Số thứ tự & Có & Số nguyên $\ge$ 0 & 9 \\
+5 & \texttt{ts} & Thời điểm đo (ms UTC) & Có thể \texttt{null} & Không quá 120 s ở tương lai, không cũ hơn 31 ngày & 1796218800362 \\
+6 & \texttt{temp\_c}, \texttt{rh} & Nhiệt độ, độ ẩm & Không & Số thực & 26.0 / 60.0 \\
+7 & \texttt{co2\_ppm} & CO$_2$ (ppm) & Không & Chỉ nút có cảm biến CO$_2$ & 713 \\
+8 & \texttt{lux}, \texttt{light\_pct} & Độ rọi hoặc độ sáng tương đối & Không & Số thực & 398.4 \\
+9 & \texttt{presence} & Có phát hiện người & Không & \texttt{true}/\texttt{false} & \texttt{false} \\
+10 & \texttt{warmup} & Cảm biến CO$_2$ đang làm nóng & Không & Mặc định \texttt{false} & \texttt{false} \\
+11 & \texttt{buffered} & Mẫu gửi bù & Không & Mặc định \texttt{false} & \texttt{false} \\
+12 & \texttt{sim} & Dữ liệu mô phỏng & Không & Mặc định \texttt{false} & \texttt{true} \\
+\bottomrule
+\end{longtable}
+
+\textbf{8. Dữ liệu đầu ra}
+
+\begin{longtable}{C{0.8cm} L{3.0cm} L{5.2cm} L{3.0cm} L{2.6cm}}
+\caption{Dữ liệu đầu ra trên thẻ khu vực của Digital Twin}\\
+\toprule
+\hd{STT} & \hd{Trường} & \hd{Mô tả} & \hd{Định dạng hiển thị} & \hd{Ví dụ} \\
+\midrule
+\endhead
+1 & Tên khu vực & Tên và vai trò khu vực & Văn bản & Z1 -- Khu bảng \\
+2 & Nhiệt độ / Độ ẩm & Giá trị mới nhất & 1 chữ số thập phân & 27,4$^\circ$C / 68\% \\
+3 & CO$_2$ & Giá trị mới nhất của phòng & Số nguyên, ppm & 812 ppm \\
+4 & Độ sáng & Giá trị mới nhất & lux hoặc \% & 398 lux \\
+5 & Occupancy & Trạng thái đã lọc & Biểu tượng người & Có người \\
+6 & Chất lượng dữ liệu & Cờ của từng giá trị & Biểu tượng cảnh báo khi không \texttt{good} & ``CO$_2$ nghi ngờ'' \\
+7 & Tình trạng nút & Online/offline, thời điểm bản tin cuối & Nhãn + thời gian tương đối & Online -- 4 s trước \\
+\bottomrule
+\end{longtable}
+
+\textbf{9. Hậu điều kiện:} Bản ghi hợp lệ được lưu đúng một lần với định danh nút và dấu thời gian đo; Twin khu vực phản ánh giá trị mới; dữ liệu lỗi được đánh dấu và không dùng cho điều khiển.
+
+% =====================================================================
+\section{Use case UC03 -- Chọn chế độ hoạt động}
+
+\textbf{1. Mã use case:} UC03 \hfill \textbf{Yêu cầu:} FR-04, FR-05, NFR-08
+
+\textbf{2. Mô tả ngắn:} Admin chọn một trong bốn chế độ cho phòng học; hệ thống lưu chế độ mới vào Twin, ghi nhật ký và kích hoạt ngay một lượt điều khiển tự động (UC04) để áp dụng chính sách tương ứng.
+
+\textbf{3. Tác nhân:} \textit{Admin}.
+
+\textbf{4. Tiền điều kiện:} PRE-01: Admin đã đăng nhập (UC11). PRE-02: Dashboard đang hiển thị Twin của phòng.
+
+\textbf{5. Luồng sự kiện chính}
+
+\begin{longtable}{C{1.0cm} L{13.7cm}}
+\caption{Luồng sự kiện chính của UC03}\\
+\toprule
+\hd{Bước} & \hd{Trách nhiệm và hành vi yêu cầu} \\
+\midrule
+\endhead
+1 & Admin mở màn hình Tổng quan của dashboard. \\
+2 & Hệ thống hiển thị bốn chế độ, chế độ hiện tại và nguồn thay đổi (thủ công, tự động hoặc mặc định). \\
+3 & Admin bấm chế độ mới. \\
+4 & Hệ thống kiểm tra quyền Admin và tính hợp lệ của chế độ. \\
+5 & Hệ thống cập nhật ngữ cảnh của Twin, ghi nhật ký (người thực hiện, chế độ cũ, chế độ mới, thời điểm, nguồn \texttt{manual}). \\
+6 & Hệ thống kích hoạt UC04 cho mọi khu vực, bỏ qua các thiết bị đang bị override (BR-04). \\
+7 & Hệ thống hiển thị chế độ mới và trạng thái đồng bộ của từng thiết bị cho tới khi thiết bị xác nhận. Use case kết thúc thành công. \\
+\bottomrule
+\end{longtable}
+
+\textbf{6. Luồng thay thế}
+
+\begin{longtable}{C{0.9cm} L{1.8cm} L{3.6cm} L{5.4cm} L{2.6cm}}
+\caption{Luồng thay thế của UC03}\\
+\toprule
+\hd{STT} & \hd{Vị trí} & \hd{Điều kiện} & \hd{Hành động} & \hd{Tiếp tục tại} \\
+\midrule
+\endhead
+A01 & Bước 4 & Người dùng không có quyền Admin & Nút chọn chế độ bị khóa; API trả lỗi 403. & Kết thúc \\
+A02 & Bước 4 & Giá trị chế độ không hợp lệ & API trả lỗi 422, không thay đổi gì. & Kết thúc \\
+A03 & Bước 6 & Một số thiết bị đang override & Thiết bị giữ trạng thái override; chi tiết khu vực hiển thị hạn override và nút ``Trả về tự động''. & Bước 7 \\
+A04 & Bước 6 & Một nút offline & Lệnh cho nút đó không được gửi; Twin đánh dấu \textit{out-of-sync}; khi nút online lại, UC04 tự áp dụng chính sách hiện hành. & Bước 7 \\
+A05 & Bất kỳ & Hệ thống tự chuyển Empty Mode do mọi khu vực trống quá $T_{empty}$ (BR-02) & Thực hiện bước 5--7 với nguồn \texttt{auto}. & Kết thúc \\
+\bottomrule
+\end{longtable}
+
+\textbf{7. Dữ liệu đầu vào:} \texttt{mode} $\in$ \{\texttt{lecture}, \texttt{presentation}, \texttt{group}, \texttt{empty}\} (bắt buộc).
+
+\textbf{8. Dữ liệu đầu ra:} ảnh chụp Twin mới: chế độ và nguồn thay đổi, danh sách thiết bị kèm trạng thái đồng bộ (\texttt{in\_sync} / \texttt{pending} / \texttt{out\_of\_sync} / \texttt{failed} / \texttt{offline}).
+
+\textbf{9. Hậu điều kiện:} Twin mang chế độ mới; mọi thiết bị online không bị override đạt trạng thái theo BR-03 trong $\le$ 3 s; thay đổi được ghi nhật ký.
+
+% =====================================================================
+\section{Use case UC04 -- Tự động điều khiển thiết bị}
+
+\textbf{1. Mã use case:} UC04 \hfill \textbf{Yêu cầu:} FR-05, FR-10, NFR-02, NFR-06, NFR-12
+
+\textbf{2. Mô tả ngắn:} Mỗi khi Twin thay đổi, khi đổi chế độ, hoặc theo chu kỳ định thời, hệ thống tính trạng thái mong muốn của từng đèn/quạt theo bảng chính sách, occupancy, nhiệt độ và độ rọi; gửi lệnh khi trạng thái mong muốn khác trạng thái thực tế và xác nhận kết quả. Luồng hoạt động được mô tả ở Hình~\ref{fig:act-control}.
+
+\textbf{3. Tác nhân:} \textit{Bộ định thời} (kích hoạt); \textit{Nút cảm biến} (thực thi lệnh).
+
+\textbf{4. Tiền điều kiện:} PRE-01: Phòng có chế độ hiện hành. PRE-02: Bảng chính sách và tham số luật đã được cấu hình (có giá trị mặc định).
+
+\textbf{5. Luồng sự kiện chính}
+
+\begin{longtable}{C{1.0cm} L{13.7cm}}
+\caption{Luồng sự kiện chính của UC04}\\
+\toprule
+\hd{Bước} & \hd{Trách nhiệm và hành vi yêu cầu} \\
+\midrule
+\endhead
+1 & Hệ thống nhận sự kiện kích hoạt (Twin thay đổi, đổi chế độ, hoặc chu kỳ 10 s). \\
+2 & Với mỗi thiết bị của khu vực bị ảnh hưởng, hệ thống kiểm tra thiết bị không bị override còn hiệu lực (BR-04). \\
+3 & Hệ thống kiểm tra mọi dữ liệu đầu vào của luật có cờ \texttt{good} và nút đang online (BR-09). \\
+4 & Hệ thống tính trạng thái mong muốn theo BR-03 (chính sách chế độ), BR-01 (occupancy), luật quạt có trễ và luật độ rọi. \\
+5 & Nếu trạng thái mong muốn khác trạng thái thực tế, hệ thống tạo lệnh có \texttt{cmd\_id}, nguồn \texttt{auto} và lý do, gửi tới nút với QoS 1. \\
+6 & Nút thực thi lệnh, gửi xác nhận (ack) kèm trạng thái thực tế. \\
+7 & Hệ thống cập nhật Twin (reported = desired), ghi nhật ký lệnh và đẩy cập nhật lên dashboard. Use case kết thúc thành công. \\
+\bottomrule
+\end{longtable}
+
+\textbf{6. Luồng thay thế}
+
+\begin{longtable}{C{0.9cm} L{1.8cm} L{3.6cm} L{5.4cm} L{2.6cm}}
+\caption{Luồng thay thế của UC04}\\
+\toprule
+\hd{STT} & \hd{Vị trí} & \hd{Điều kiện} & \hd{Hành động} & \hd{Tiếp tục tại} \\
+\midrule
+\endhead
+A01 & Bước 2 & Thiết bị đang override & Giữ trạng thái override, không sinh lệnh. & Kết thúc (thiết bị đó) \\
+A02 & Bước 3 & Dữ liệu đầu vào không \texttt{good} hoặc nút offline & Giữ nguyên trạng thái hiện tại (hold last state), không sinh lệnh, đánh dấu khu vực ``điều khiển tạm dừng do lỗi''. & Kết thúc (thiết bị đó) \\
+A03 & Bước 5 & Lệnh trước đó cho cùng thiết bị chưa được xác nhận & Không gửi lệnh trùng; chờ ack hoặc hết hạn. & Bước 6 \\
+A04 & Bước 5 & Quạt vừa đổi trạng thái chưa đủ 60 s & Hoãn lệnh tự động để tránh bật/tắt liên tục (BR-03). & Kết thúc \\
+A05 & Bước 6 & Không nhận ack sau 3 s & Gửi lại một lần; vẫn thất bại thì mở cảnh báo \texttt{actuator\_fault} (UC06). & Kết thúc \\
+A06 & Bước 6 & Nút trả \texttt{rejected}/\texttt{expired} & Ghi kết quả; Twin hiển thị lệnh thất bại; thử lại sau 30 s nếu luật vẫn yêu cầu. & Kết thúc \\
+\bottomrule
+\end{longtable}
+
+\textbf{7. Dữ liệu đầu vào:} Twin khu vực (occupancy, T, độ sáng kèm cờ chất lượng, trạng thái thiết bị), chế độ phòng, bảng chính sách (BR-03), tham số luật (ngưỡng quạt, trễ, thời gian tối thiểu giữa hai lần đảo).
+
+\textbf{8. Dữ liệu đầu ra:} lệnh điều khiển (\texttt{cmd\_id}, thiết bị, hành động, giá trị, nguồn, lý do, thời hạn); bản ghi nhật ký lệnh (thời điểm gửi, thời điểm ack, kết quả).
+
+\textbf{9. Hậu điều kiện:} Mỗi thiết bị online không override ở trạng thái đúng theo BR-03; mọi lệnh có bản ghi nhật ký với nguồn và lý do; không có lệnh nào sinh ra từ dữ liệu lỗi.
+
+% =====================================================================
+\section{Use case UC05 -- Ghi đè thủ công}
+
+\textbf{1. Mã use case:} UC05 \hfill \textbf{Yêu cầu:} FR-06, FR-12, NFR-02, NFR-08
+
+\textbf{2. Mô tả ngắn:} Admin bật/tắt hoặc đặt mức một thiết bị, hoặc tạm dừng điều khiển tự động của cả phòng trong một thời hạn. Lệnh thủ công có ưu tiên cao nhất cho tới khi hết hạn hoặc bị hủy.
+
+\textbf{3. Tác nhân:} \textit{Admin} (chính); \textit{Nút cảm biến} (thực thi).
+
+\textbf{4. Tiền điều kiện:} PRE-01: Admin đã đăng nhập. PRE-02: Thiết bị đích thuộc một nút đã đăng ký.
+
+\textbf{5. Luồng sự kiện chính}
+
+\begin{longtable}{C{1.0cm} L{13.7cm}}
+\caption{Luồng sự kiện chính của UC05}\\
+\toprule
+\hd{Bước} & \hd{Trách nhiệm và hành vi yêu cầu} \\
+\midrule
+\endhead
+1 & Admin chọn một khu vực trên sơ đồ phòng. \\
+2 & Hệ thống hiển thị trạng thái, lý do điều khiển hiện tại, các nút giá trị và danh sách thời hạn. \\
+3 & Admin chọn thời hạn và bấm giá trị muốn đặt. \\
+4 & Hệ thống kiểm tra quyền và tính hợp lệ của dữ liệu (Bảng~\ref{tab:in-ovr}). \\
+5 & Hệ thống ghi override (thiết bị, giá trị, hạn hết, người thực hiện), tạo lệnh nguồn \texttt{override} và gửi tới nút với QoS 1. \\
+6 & Giao diện hiển thị trạng thái ``đang chờ thiết bị xác nhận''. \\
+7 & Nút thực thi và gửi ack kèm trạng thái thực tế trong vòng 3 s (NFR-02). \\
+8 & Hệ thống cập nhật Twin, ghi nhật ký lệnh, hiển thị trạng thái mới và thời điểm hết hạn override. \\
+9 & Khi hết hạn, Bộ định thời gỡ override và kích hoạt UC04 để trả quyền cho điều khiển tự động. Use case kết thúc thành công. \\
+\bottomrule
+\end{longtable}
+
+\textbf{6. Luồng thay thế}
+
+\begin{longtable}{C{0.9cm} L{1.8cm} L{3.6cm} L{5.4cm} L{2.6cm}}
+\caption{Luồng thay thế của UC05}\\
+\toprule
+\hd{STT} & \hd{Vị trí} & \hd{Điều kiện} & \hd{Hành động} & \hd{Tiếp tục tại} \\
+\midrule
+\endhead
+A01 & Bước 4 & Không đủ quyền hoặc dữ liệu không hợp lệ & Từ chối, chỉ rõ trường không hợp lệ. & Bước 3 \\
+A02 & Bước 5 & Nút offline & Thông báo ``thiết bị không kết nối'', không lưu override. & Kết thúc \\
+A03 & Bước 7 & Không nhận ack trong 3 s & Gửi lại một lần; vẫn không có ack thì giao diện báo lệnh hết thời gian chờ, không hiển thị trạng thái giả; mở cảnh báo \texttt{actuator\_fault}. & Kết thúc \\
+A04 & Bước 8 & Admin hủy override trước hạn & Gỡ override, ghi nhật ký, kích hoạt UC04. & Kết thúc \\
+A05 & Bất kỳ & Người dùng bấm nút trên nút cảm biến & Khi còn kết nối: máy chủ đảo đèn của khu bằng lệnh override. Khi mất kết nối: nút tự đảo đèn tại chỗ. & Kết thúc \\
+\bottomrule
+\end{longtable}
+
+\textbf{7. Dữ liệu đầu vào}
+
+\begin{longtable}{C{0.8cm} L{2.4cm} L{3.8cm} C{1.4cm} L{3.6cm} L{2.5cm}}
+\caption{Dữ liệu đầu vào của biểu mẫu override}\label{tab:in-ovr}\\
+\toprule
+\hd{STT} & \hd{Trường} & \hd{Mô tả} & \hd{Bắt buộc} & \hd{Điều kiện hợp lệ} & \hd{Ví dụ} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{STT} & \hd{Trường} & \hd{Mô tả} & \hd{Bắt buộc} & \hd{Điều kiện hợp lệ} & \hd{Ví dụ} \\
+\midrule
+\endhead
+1 & Phạm vi & Một thiết bị (override) hoặc cả phòng (tạm dừng tự động) & Có & Thuộc danh mục đã đăng ký & Đèn Z1 \\
+2 & Hành động & Đặt giá trị, trả về tự động, tạm dừng tự động & Có & Phù hợp loại thiết bị & Đặt mức \\
+3 & Giá trị & Mức sáng (\%) hoặc on/off & Theo hành động & Đèn: 0--100; quạt: 0/1 & 60 \\
+4 & Thời hạn & Thời gian override hiệu lực & Không & 1--240 phút, mặc định 30 phút & 30 phút \\
+5 & Tạm dừng tự động & Tạm dừng điều khiển tự động cả phòng & Không & 0--240 phút & 30 phút \\
+\bottomrule
+\end{longtable}
+
+\textbf{8. Dữ liệu đầu ra:} trạng thái thực tế của thiết bị sau ack, nguồn điều khiển (\texttt{override}), thời điểm hết hạn, kết quả lệnh (\texttt{ok}, \texttt{rejected}, \texttt{expired}, \texttt{timeout}, \texttt{superseded}).
+
+\textbf{9. Hậu điều kiện:} Thiết bị ở trạng thái do Admin chỉ định hoặc giao diện báo thất bại rõ ràng; override có thời hạn; lệnh và override được ghi nhật ký.
+
+% =====================================================================
+\section{Use case UC06 -- Phát và xử lý cảnh báo}
+
+\textbf{1. Mã use case:} UC06 \hfill \textbf{Yêu cầu:} FR-07, FR-08, FR-09, FR-10, FR-12, NFR-06
+
+\textbf{2. Mô tả ngắn:} Hệ thống phát hiện điều kiện bất thường (vượt ngưỡng, dự báo CO$_2$ vượt ngưỡng, lãng phí năng lượng, lỗi cảm biến, mất kết nối, thiết bị không thực thi lệnh), mở cảnh báo, hiển thị cho người dùng; Admin xác nhận; cảnh báo tự đóng khi điều kiện hết.
+
+\textbf{3. Tác nhân:} \textit{Bộ định thời} (kích hoạt kiểm tra định kỳ); \textit{Admin} (xác nhận); \textit{Viewer} (xem).
+
+\textbf{4. Tiền điều kiện:} PRE-01: Ngưỡng và tham số phát hiện đã cấu hình (có giá trị mặc định -- BR-05 đến BR-09).
+
+\textbf{5. Luồng sự kiện chính}
+
+\begin{longtable}{C{1.0cm} L{13.7cm}}
+\caption{Luồng sự kiện chính của UC06}\\
+\toprule
+\hd{Bước} & \hd{Trách nhiệm và hành vi yêu cầu} \\
+\midrule
+\endhead
+1 & Twin thay đổi (UC01) hoặc đến chu kỳ kiểm tra định kỳ. \\
+2 & Hệ thống đánh giá các quy tắc phát hiện: ngưỡng (BR-05), dự báo CO$_2$ (BR-06), lãng phí (BR-07), mất kết nối (BR-08), lỗi cảm biến (BR-09). \\
+3 & Khi một điều kiện thỏa đủ thời gian xác nhận, hệ thống mở cảnh báo gồm loại, khu vực, thông số, giá trị, mức độ, thời điểm; không mở trùng cảnh báo cùng loại -- khu vực -- thông số đang mở. \\
+4 & Hệ thống đẩy cảnh báo lên dashboard (bảng cảnh báo đang mở và số cảnh báo theo mức độ). \\
+5 & Admin xem và xác nhận cảnh báo; hệ thống ghi người xác nhận và thời điểm. \\
+6 & Khi điều kiện kết thúc (có trễ), hệ thống đóng cảnh báo và ghi thời điểm đóng. Use case kết thúc. \\
+\bottomrule
+\end{longtable}
+
+\textbf{6. Luồng thay thế}
+
+\begin{longtable}{C{0.9cm} L{1.8cm} L{3.6cm} L{5.4cm} L{2.6cm}}
+\caption{Luồng thay thế của UC06}\\
+\toprule
+\hd{STT} & \hd{Vị trí} & \hd{Điều kiện} & \hd{Hành động} & \hd{Tiếp tục tại} \\
+\midrule
+\endhead
+A01 & Bước 3 & Lãng phí xảy ra khi thiết bị đang override & Vẫn ghi sự kiện lãng phí; cảnh báo kèm gợi ý ``hủy override''. & Bước 4 \\
+A02 & Bước 3 & Cảnh báo dự báo CO$_2$ đã phát cho khu vực trong 15 phút gần nhất & Không phát lại. & Kết thúc \\
+A03 & Bước 5 & Không ai xác nhận & Cảnh báo giữ trạng thái \texttt{open}; vẫn tự đóng khi điều kiện hết. & Bước 6 \\
+A04 & Bước 2 & Nút offline & Chỉ đánh giá BR-08; tạm dừng các quy tắc dùng dữ liệu của nút đó. & Bước 3 \\
+\bottomrule
+\end{longtable}
+
+\textbf{7. Dữ liệu đầu vào:} chuỗi dữ liệu đo kèm cờ chất lượng, trạng thái thiết bị, occupancy, thời điểm bản tin cuối của từng nút, cấu hình ngưỡng và tham số.
+
+\textbf{8. Dữ liệu đầu ra}
+
+\begin{longtable}{C{0.8cm} L{2.8cm} L{5.4cm} L{2.8cm} L{2.8cm}}
+\caption{Dữ liệu đầu ra của một cảnh báo}\\
+\toprule
+\hd{STT} & \hd{Trường} & \hd{Mô tả} & \hd{Định dạng} & \hd{Ví dụ} \\
+\midrule
+\endhead
+1 & Loại & \texttt{threshold}, \texttt{co2\_forecast}, \texttt{energy\_waste}, \texttt{sensor\_fault}, \texttt{sensor\_check}, \texttt{offline}, \texttt{actuator\_fault}, \texttt{mode\_suggestion} & Nhãn & \texttt{co2\_forecast} \\
+2 & Mức độ & \texttt{info}, \texttt{warning}, \texttt{critical} & Màu xanh/vàng/đỏ & warning \\
+3 & Khu vực/nút & Nơi phát sinh & Văn bản & Z2 / \texttt{node-z2} \\
+4 & Thông số, giá trị & Thông số liên quan và giá trị vi phạm & Số + đơn vị & CO$_2$ 820 ppm \\
+5 & Nội dung & Mô tả; với dự báo CO$_2$ gồm số phút dự kiến và độ dốc & Văn bản & ``sau khoảng 8 phút'' \\
+6 & Thời điểm & Mở, xác nhận, đóng & dd/mm/yyyy hh:mm:ss & 12/11/2026 10:34:05 \\
+7 & Trạng thái & \texttt{open}/\texttt{acknowledged}/\texttt{closed} & Nhãn & open \\
+\bottomrule
+\end{longtable}
+
+\textbf{9. Hậu điều kiện:} Mọi điều kiện bất thường đủ thời gian xác nhận đều có đúng một cảnh báo; cảnh báo và sự kiện lãng phí được lưu để tra cứu (UC08) và thống kê.
+
+% =====================================================================
+\section{Use case UC07 -- Xem lịch sử và biểu đồ}
+
+\textbf{1. Mã use case:} UC07 \hfill \textbf{Yêu cầu:} FR-11, NFR-07
+
+\textbf{2. Mô tả ngắn:} Người dùng chọn khu vực, thông số và khoảng thời gian; hệ thống trả dữ liệu dạng biểu đồ, tự chọn độ phân giải phù hợp.
+
+\textbf{3. Tác nhân:} \textit{Admin}, \textit{Viewer}. \quad \textbf{4. Tiền điều kiện:} người dùng đã đăng nhập.
+
+\textbf{5. Luồng sự kiện chính}
+
+\begin{longtable}{C{1.0cm} L{13.7cm}}
+\caption{Luồng sự kiện chính của UC07}\\
+\toprule
+\hd{Bước} & \hd{Trách nhiệm và hành vi yêu cầu} \\
+\midrule
+\endhead
+1 & Người dùng mở màn hình Lịch sử và chọn khoảng thời gian (1 giờ, 6 giờ, 24 giờ, 7 ngày). \\
+2 & Hệ thống kiểm tra khoảng thời gian hợp lệ, tối đa 30 ngày mỗi truy vấn (NFR-07). \\
+3 & Hệ thống tổng hợp trung bình các mẫu \texttt{good} theo bước 30 s, 2 phút, 10 phút hoặc 1 giờ tùy khoảng \tl{Ch5 tr.14}. \\
+4 & Hệ thống vẽ biểu đồ theo khu vực với giờ Việt Nam, ngắt đường ở vùng thiếu dữ liệu. Use case kết thúc. \\
+\bottomrule
+\end{longtable}
+
+\textbf{6. Luồng thay thế:} A01 (bước 2) -- khoảng thời gian vượt 30 ngày hoặc ngày bắt đầu sau ngày kết thúc: thông báo lỗi, giữ lựa chọn cũ. A02 (bước 3) -- không có dữ liệu: hiển thị ``không có dữ liệu trong khoảng đã chọn''.
+
+\textbf{7. Dữ liệu đầu vào:} khu vực, \texttt{from}/\texttt{to} (bắt buộc, \texttt{from} $<$ \texttt{to}, độ dài $\le$ 30 ngày). \textbf{8. Dữ liệu đầu ra:} chuỗi điểm (thời gian, giá trị trung bình, số mẫu). \textbf{9. Hậu điều kiện:} biểu đồ khớp dữ liệu trong CSDL ở cùng khoảng thời gian.
+
+\textit{Các use case còn lại (UC02, UC08, UC09, UC10, UC11) có luồng đơn giản (xem/tra cứu/cấu hình/đăng nhập) và được đặc tả ở mức tổng quan tại Chương 2; quy tắc phân quyền ở mục 4.6.}
+
+% =====================================================================
+\section{Quy tắc nghiệp vụ}
+
+Các giá trị dưới đây là \textbf{mặc định đang dùng trong mã nguồn}. Ngưỡng và bảng chính sách lưu trong CSDL, Admin sửa được (UC09); các mốc thời gian đặt qua biến môi trường.
+
+\begin{longtable}{C{1.2cm} L{13.5cm}}
+\caption{Các quy tắc nghiệp vụ}\\
+\toprule
+\hd{Mã} & \hd{Quy tắc} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Mã} & \hd{Quy tắc} \\
+\midrule
+\endhead
+BR-01 & \textbf{Occupancy:} khu vực \texttt{occupied = true} ngay khi có tín hiệu hiện diện hợp lệ; chỉ chuyển \texttt{false} khi không có tín hiệu liên tục $T_{hold}$ = 5 phút. Cảm biến PIR chỉ phát hiện \textit{chuyển động}; người ngồi yên nghe giảng có thể không tạo tín hiệu trong vài phút, nên $T_{hold}$ được đặt dài hơn để tránh tắt đèn sai. \\
+\midrule
+BR-02 & \textbf{Tự chuyển Empty Mode:} khi mọi khu vực trống liên tục $T_{empty}$ = 10 phút, phòng tự chuyển Empty Mode (nguồn \texttt{auto}, có nhật ký). Khi có người trở lại ở chế độ Empty, hệ thống gợi ý Lecture Mode trên dashboard nhưng không tự đổi. \\
+\midrule
+BR-03 & \textbf{Chính sách chế độ:} theo Bảng~\ref{tab:policy}. Quạt dùng trễ 1$^\circ$C và thời gian tối thiểu giữa hai lần đảo trạng thái 60 s. \\
+\midrule
+BR-04 & \textbf{Thứ tự ưu tiên nguồn lệnh:} override còn hiệu lực $>$ an toàn/lỗi (giữ trạng thái) $>$ chính sách chế độ $>$ mặc định (tắt). Override hết hạn sau $T_{ovr}$ = 30 phút. \\
+\midrule
+BR-05 & \textbf{Cảnh báo ngưỡng:} theo Bảng~\ref{tab:thr}. Mở khi vượt ngưỡng $\ge$ 3 mẫu tốt liên tiếp; đóng ngay khi giá trị trở về qua dải trễ. \\
+\midrule
+BR-06 & \textbf{Dự báo CO$_2$:} thuật toán ở mục 3.8.3. \\
+\midrule
+BR-07 & \textbf{Lãng phí năng lượng:} khu vực \texttt{occupied = false} và (đèn $>$ 0\% hoặc quạt bật) liên tục quá $T_{grace}$ = 5 phút $\Rightarrow$ ghi \texttt{energy\_event} (khu vực, thiết bị, bắt đầu, kết thúc, công suất khai báo) và mở cảnh báo. Năng lượng ước tính $E = P_{dm}\times\Delta t$, với $P_{dm}$ là công suất danh định khai báo cho từng tải. \\
+\midrule
+BR-08 & \textbf{Mất kết nối:} nút \texttt{offline} khi broker phát bản tin LWT hoặc không nhận bản tin quá 30 s (NFR-06); dữ liệu cũ của nút không dùng cho quyết định mới. \\
+\midrule
+BR-09 & \textbf{Chất lượng dữ liệu:} theo Bảng~\ref{tab:fault}. Chỉ dữ liệu \texttt{good} được dùng cho điều khiển tự động (NFR-12). \\
+\bottomrule
+\end{longtable}
+
+\subsection{Bảng chính sách theo chế độ (BR-03)}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.3}
+\caption{Chính sách điều khiển theo chế độ (mặc định đề xuất)}
+\label{tab:policy}
+\begin{tabular}{|L{2.4cm}|L{2.7cm}|L{2.6cm}|L{2.8cm}|L{3.2cm}|}
+\hline
+\hd{Chế độ} & \hd{Đèn khu vực đầu (front)} & \hd{Đèn khu vực khác} & \hd{Quạt} & \hd{Ghi chú} \\
+\hline
+Lecture & 100\% nếu có người & 100\% nếu có người & Bật nếu $T \ge 28^\circ$C hoặc CO$_2$ $\ge$ 1000 ppm & Còn 50\% khi ánh sáng tự nhiên đủ \\
+\hline
+Presentation & 20\% (giảm chói màn chiếu) & 50\% nếu có người & Như Lecture & Không tự tăng sáng theo độ sáng \\
+\hline
+Group Work & 100\% nếu có người & 100\% nếu có người & Bật nếu $T \ge 27^\circ$C hoặc CO$_2$ $\ge$ 1000 ppm & Không giảm sáng \\
+\hline
+Empty & Tắt & Tắt & Tắt & -- \\
+\hline
+\end{tabular}
+\end{table}
+
+Mức sáng là phần trăm PWM của đèn LED minh họa. Ánh sáng tự nhiên = giá trị đo trừ phần do đèn của chính khu (hệ số hiệu chuẩn $\times$ mức đèn); coi là đủ khi $\ge$ 500 lux (hết khi $\le$ 400 lux), hoặc $\ge$ 70\% (hết khi $\le$ 60\%). Trễ quạt: 1$^\circ$C và 100 ppm.
+
+\subsection{Ngưỡng cảnh báo mặc định (BR-05)}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Ngưỡng cảnh báo mặc định -- cấu hình được theo khu vực}
+\label{tab:thr}
+\begin{tabular}{|L{2.6cm}|C{2.8cm}|C{2.5cm}|L{5.6cm}|}
+\hline
+\hd{Thông số} & \hd{Cảnh báo (warning)} & \hd{Nghiêm trọng} & \hd{Ghi chú} \\
+\hline
+CO$_2$ & $>$ 1000 ppm & $>$ 1500 ppm & Mức tham chiếu thông gió thường dùng. Trễ 50 ppm. \\
+\hline
+Nhiệt độ & $>$ 30$^\circ$C hoặc $<$ 18$^\circ$C & $>$ 33$^\circ$C & Trễ 0,5$^\circ$C. \\
+\hline
+Độ ẩm & $>$ 80\% hoặc $<$ 30\% & -- & Hà Nội nồm ẩm dễ gây cảnh báo giả; dùng thời gian xác nhận dài hơn (5 phút). \\
+\hline
+Độ sáng & $<$ 300 lux hoặc $<$ 30\% & -- & Chỉ xét khi có người và đèn đã ở mức tối đa. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Thuật toán cảnh báo sớm \COt{} (BR-06)}
+
+Thuật toán đề xuất \dx{} đơn giản, giải thích được, chạy trên backend, không cần mô hình học máy:
+\begin{enumerate}[leftmargin=1.5em]
+    \item Lấy cửa sổ $W$ = 5 phút gần nhất (khoảng 30 mẫu), chỉ gồm mẫu \texttt{good}; cần tối thiểu 20 mẫu, nếu không thì bỏ qua.
+    \item Lọc trung vị 3 điểm để loại gai nhiễu.
+    \item Hồi quy tuyến tính bình phương tối thiểu $c(t) = a + b\,t$, với $b$ là độ dốc (ppm/phút).
+    \item Nếu $b \ge b_{min}$ (5 ppm/phút) và giá trị hiện tại $c_0 <$ ngưỡng $C_{th}$, tính thời gian dự báo chạm ngưỡng
+    \[ t_{cross} = \frac{C_{th} - c_0}{b}. \]
+    \item Mở cảnh báo \texttt{co2\_forecast} khi $t_{cross} \le H$ ($H$ = 10 phút); không lặp lại cho cùng khu vực trong 15 phút.
+\end{enumerate}
+Dự báo dùng chuỗi CO$_2$ của phòng; cảnh báo đóng khi đã vượt ngưỡng (chuyển sang cảnh báo ngưỡng) hoặc độ dốc giảm dưới 2,5 ppm/phút.
+
+\textbf{Kiểm chứng:} phát lại chuỗi CO$_2$ tăng đều 20 ppm/phút từ 700 ppm bằng bộ mô phỏng nút; kỳ vọng cảnh báo khi CO$_2$ khoảng 800 ppm, tức khoảng 10 phút trước khi chạm 1000 ppm. \textbf{Hạn chế đã biết:} mô hình tuyến tính đánh giá quá mức khi CO$_2$ tiến tới trạng thái cân bằng; chấp nhận được vì mục tiêu là \textit{cảnh báo sớm}, không phải dự báo chính xác.
+
+\subsection{Quy tắc chất lượng dữ liệu và lỗi (BR-09)}
+
+\begin{longtable}{L{3.0cm} L{7.0cm} L{4.7cm}}
+\caption{Quy tắc phát hiện lỗi cảm biến và thiết bị}\label{tab:fault}\\
+\toprule
+\hd{Loại lỗi} & \hd{Quy tắc phát hiện} & \hd{Hành động} \\
+\midrule
+\endhead
+Ngoài dải vật lý & T $\notin$ [0, 60]$^\circ$C; RH, độ sáng \% $\notin$ [0, 100]; CO$_2$ $\notin$ [300, 5000] ppm; lux $\notin$ [0, 65535] & \texttt{bad}; mở \texttt{sensor\_fault} \\
+\midrule
+Thay đổi phi lý & $|\Delta T| > 3^\circ$C hoặc $|\Delta\mathrm{CO_2}| > 500$ ppm giữa hai mẫu liên tiếp & \texttt{suspect} \\
+\midrule
+Kẹt giá trị & Cặp nhiệt độ--độ ẩm giống hệt trong 30 mẫu; CO$_2$ giống hệt trong 60 mẫu & \texttt{suspect}; mở cảnh báo \texttt{sensor\_fault} \\
+\midrule
+Lỗi đọc & Nút không đọc được cảm biến & Bỏ trường tương ứng \\
+\midrule
+Đang làm nóng & Nút gửi cờ \texttt{warmup} cho cảm biến CO$_2$ & \texttt{suspect}; không dùng cho cảnh báo \\
+\midrule
+Lệch giữa khu vực & Nhiệt độ các khu vực lệch $> 4^\circ$C kéo dài 10 phút & Cảnh báo \texttt{sensor\_check} \\
+\midrule
+Mất kết nối & BR-08 & Nút \texttt{offline} \\
+\midrule
+Không thực thi lệnh & Không có ack sau 3 s, đã gửi lại một lần & Cảnh báo \texttt{actuator\_fault} \\
+\bottomrule
+\end{longtable}

@@ -1,0 +1,27 @@
+\documentclass[a4paper,12pt]{report}
+\input{preamble}
+\renewcommand{\DocShort}{BOM \& Feasibility Analysis}
+\renewcommand{\DocTitle}{DANH MỤC VẬT TƯ VÀ PHÂN TÍCH KHẢ THI}
+\renewcommand{\DocSubtitle}{BOM \& Feasibility Analysis}
+
+\begin{document}
+\pagenumbering{roman}
+
+\begingroup
+    \pagestyle{empty}
+    \include{titlepage_doc}
+\endgroup
+
+\begingroup
+    \pagestyle{empty}
+    \tableofcontents
+    \clearpage
+\endgroup
+
+\pagestyle{fancy}
+\pagenumbering{arabic}
+
+\include{chapters/intro_bom}
+\include{chapters/chap6}
+
+\end{document}

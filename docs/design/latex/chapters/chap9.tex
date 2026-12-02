@@ -1,0 +1,105 @@
+\chapter{Hiện trạng triển khai và kiểm thử}\label{ch:impl}
+
+\textbf{Phạm vi của mọi kết quả trong chương này:} chạy trên laptop bằng Docker Compose, dữ liệu từ \textbf{node giả lập}. Chưa có số liệu nào đo trên phần cứng thật.
+
+\section{Mức độ hoàn thành}
+
+\begin{longtable}{L{4.6cm} L{3.6cm} L{6.4cm}}
+\caption{Hiện trạng theo hạng mục}\\
+\toprule
+\hd{Hạng mục} & \hd{Tình trạng} & \hd{Ghi chú} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Hạng mục} & \hd{Tình trạng} & \hd{Ghi chú} \\
+\midrule
+\endhead
+Core: ingest, Twin, bộ luật, lệnh, phân tích & Đã hiện thực, đã kiểm thử & FR-02 đến FR-11 trên node giả lập \\
+Tra cứu nhật ký (FR-12) & Đạt một phần & Lưu và xem được cảnh báo, lệnh, thao tác; chưa lọc theo khoảng thời gian, giao diện chưa lọc theo khu vực \\
+Thêm chế độ mới bằng cấu hình (SUP-02) & Chưa đạt & Danh sách chế độ cố định trong mã nguồn \\
+Broker: tài khoản, ACL, TLS 8883 & Đã hiện thực, đã kiểm thử & \\
+Dashboard web, đăng nhập 2 vai trò & Đã hiện thực & Chưa thử với người ngoài nhóm (USA-02) \\
+Mô hình CO$_2$ và what-if & Đã hiện thực, có kiểm thử đơn vị & Chưa đối chiếu với phòng thật \\
+Node giả lập 3 khu vực & Đã hiện thực & Kịch bản \texttt{cycle}, \texttt{occupied}, \texttt{vacant} \\
+Firmware ESP32-C3 trên Wokwi (Z1) & Chạy được một phần & Đã nối MQTT, đồng bộ giờ, gửi telemetry và state \\
+Luồng Wokwi $\rightarrow$ dashboard qua cầu nối & Chưa kiểm chứng & Cầu nối đã thử hai chiều với broker tạm trên máy \\
+Trình đọc cảm biến thật, TLS trong firmware & Chưa làm & \\
+Lắp phần cứng, hiệu chuẩn & Chưa làm & \\
+Vận hành thử 7 ngày, kịch bản tải đột biến & Chưa làm & \\
+HTTPS cho dashboard & Chưa làm & \\
+\bottomrule
+\end{longtable}
+
+\section{Kết quả kiểm thử đã chạy}
+
+\begin{longtable}{L{4.4cm} L{3.4cm} L{6.8cm}}
+\caption{Kết quả chạy ngày 02/12/2026}\label{tab:results}\\
+\toprule
+\hd{Bộ kiểm thử} & \hd{Kết quả} & \hd{Chi tiết} \\
+\midrule
+\endhead
+Đơn vị và API (\texttt{pytest}) & 37/37 đạt & Luật, chất lượng dữ liệu, ngưỡng, dự báo, API, phân quyền \\
+Tích hợp (\texttt{tests/stack\_check.py}) & 9/9 đạt & Broker từ chối ẩn danh và sai mật khẩu; TLS; ACL; bản tin hỏng bị loại; 300/300 lượt đọc đồng thời \\
+Độ trễ lệnh thủ công (NFR-02) & 20/20 có ack & Lớn nhất 188 ms, từ Core gửi lệnh tới khi nhận ack; node giả lập, cùng máy; không gồm Wi-Fi và thời gian trên trình duyệt \\
+Dừng Core 45 s (\texttt{scenarios.py restart}) & Đạt & Phục hồi 1 s sau khi khởi động lại; không mất mẫu \\
+Dừng broker 75 s (\texttt{scenarios.py broker}) & Đạt & Phục hồi 17 s; không mất mẫu; mỗi nút gửi bù 9 mẫu \\
+\bottomrule
+\end{longtable}
+
+\section{Đối chiếu kịch bản nghiệm thu}
+
+Mã TC theo Phụ lục của báo cáo tổng hợp. ``Mô phỏng'' nghĩa là mới kiểm chứng bằng node giả lập hoặc kiểm thử tự động, cần làm lại trên phần cứng.
+
+\begin{longtable}{L{3.4cm} L{3.6cm} L{7.6cm}}
+\caption{Trạng thái kịch bản nghiệm thu}\\
+\toprule
+\hd{Kịch bản} & \hd{Trạng thái} & \hd{Bằng chứng / phần còn thiếu} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Kịch bản} & \hd{Trạng thái} & \hd{Bằng chứng / phần còn thiếu} \\
+\midrule
+\endhead
+TC-01, TC-03 & Chưa làm & Cần cảm biến thật \\
+TC-02 & Chưa đo chính thức & Chưa đo chu kỳ 50 bản tin; chưa có sự kiện vượt ngưỡng từ nút \\
+TC-04, TC-05 & Đạt một phần (mô phỏng) & Kiểm thử luật: đèn, quạt, trời sáng, Presentation; chưa duyệt hết mọi ô chính sách \\
+TC-06 & Đạt (mô phỏng) & 20/20 lệnh; lệnh tới nút offline bị từ chối (409) \\
+TC-07, TC-08 & Đạt (mô phỏng) & Kiểm thử cảnh báo ngưỡng và dự báo CO$_2$ \\
+TC-09 & Đạt (mô phỏng) & Override ở khu trống sinh sự kiện lãng phí \\
+TC-10 & Đạt một phần (mô phỏng) & Bản tin hỏng bị loại, phát hiện giá trị lỗi; chưa tháo cảm biến thật \\
+TC-11 & Đạt (mô phỏng) & Nút im lặng hoặc LWT chuyển offline, không nhận lệnh \\
+TC-12 & Đạt một phần & Kiểm thử API lịch sử, từ chối khoảng quá 30 ngày; chưa đo với 30 ngày dữ liệu (PER-01); nhật ký chưa lọc theo thời gian \\
+TC-13 & Chưa đo & Chưa đo trễ cảm biến $\rightarrow$ giao diện (NFR-01) \\
+TC-14 & Đạt một phần (mô phỏng) & Dừng broker 75 s thay cho tắt router 5 phút \\
+TC-15 & Đạt & API 401/403; ACL chặn nút ghi sang nút khác \\
+TC-16 & Đạt một phần & Thêm nút thứ tư qua API; chưa chạy nút thứ tư thật trên hệ thống \\
+TC-17 & Đạt một phần (mô phỏng) & Dừng Core 45 s; chưa thử dự phòng cục bộ trên firmware \\
+TC-18 & Chưa làm & \\
+Vận hành thử 7 ngày & Chưa làm & Dashboard đã có màn hình chỉ số độ tin cậy \\
+\bottomrule
+\end{longtable}
+
+\section{Lỗi đã phát hiện và đã sửa}
+
+\begin{longtable}{L{1.8cm} L{6.0cm} L{6.8cm}}
+\caption{Nhật ký lỗi (chi tiết trong \texttt{docs/bug-log.md})}\\
+\toprule
+\hd{Mã} & \hd{Triệu chứng} & \hd{Cách sửa} \\
+\midrule
+\endhead
+BUG-001 & Đồng hồ máy ảo Docker lùi: độ trễ âm, lệnh gửi lặp & Chọn lệnh mới nhất theo thứ tự chèn; đo trễ bằng đồng hồ đơn điệu \\
+BUG-002 & Khởi động lại Core làm mất mẫu & Phiên MQTT lưu trữ, QoS 1; dữ liệu cũ chỉ vào lịch sử \\
+BUG-003 & Dashboard lỗi 500 khi đọc đồng thời & Mọi truy cập CSDL chạy trên một event loop \\
+BUG-004 & Đèn dao động 50\% $\leftrightarrow$ 100\% & Trừ ánh sáng do đèn của chính khu bằng hệ số hiệu chuẩn \\
+\bottomrule
+\end{longtable}
+
+\section{Việc cần làm tiếp}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Đặt mua linh kiện; xác nhận MH-Z19 trước mốc 10/12/2026.
+    \item Bổ sung lọc nhật ký theo thời gian và khu vực (FR-12).
+    \item Hoàn tất thử Wokwi: cầu nối tới dashboard, lệnh, PIR, nút bấm, mất mạng; đối chiếu giá trị lux của quang trở ảo (đọc 398 trong khi sơ đồ đặt 220).
+    \item Viết trình đọc AHT20, BH1750, MH-Z19 và kết nối TLS cho board thật.
+    \item Lắp, hiệu chuẩn, đo NFR-01/02 trên phần cứng; chạy TC còn thiếu và vận hành thử 7 ngày.
+\end{enumerate}

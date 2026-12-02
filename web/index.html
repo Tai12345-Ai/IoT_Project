@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClassTwin</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/chart.umd.js"></script>
+</head>
+<body>
+  <section id="login" hidden>
+    <form id="login-form" class="card">
+      <h1>ClassTwin</h1>
+      <p class="muted">Digital Twin phòng học thông minh</p>
+      <label>Tên đăng nhập <input name="username" autocomplete="username" required></label>
+      <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">Đăng nhập</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </section>
+  <div id="app" hidden>
+    <header>
+      <strong>ClassTwin</strong>
+      <nav id="tabs">
+        <a href="#overview">Tổng quan</a>
+        <a href="#history">Lịch sử</a>
+        <a href="#logs">Cảnh báo &amp; nhật ký</a>
+        <a href="#insights">Phân tích</a>
+        <a href="#config" data-admin>Cấu hình</a>
+      </nav>
+      <span id="link" class="badge">…</span>
+      <span id="who" class="muted"></span>
+      <button id="logout">Đăng xuất</button>
+    </header>
+    <main id="view"></main>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

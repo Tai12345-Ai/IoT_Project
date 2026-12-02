@@ -1,0 +1,185 @@
+\chapter{Thiết bị, linh kiện, chi phí và lợi ích dự kiến}\label{ch:bom}
+
+Chương này chuyển các đại lượng cần đo thành linh kiện cụ thể, lập danh mục vật tư \tl{Ch5 tr.9} và đánh giá khả thi, chi phí, lợi ích ở mức đồ án yêu cầu \tl{Ch1 tr.84}.
+
+\textbf{Thay đổi so với bản Checkpoint 1:} ngân sách tăng từ 400.000 đồng lên tối đa 1.000.000 đồng; DHT11 đổi thành AHT20, MQ-135 đổi thành cảm biến CO$_2$ NDIR MH-Z19, khu vực Z1 dùng BH1750.
+
+\section{Ràng buộc ngân sách và cách khảo giá}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Ngân sách phần cứng tối đa: 1.000.000 đồng} cho toàn bộ prototype.
+    \item Đơn giá là giá niêm yết trên sàn thương mại điện tử khảo ngày 13/11/2026, chưa gồm phí vận chuyển. Hai dòng ghi ``$\approx$'' là ước tính chưa khảo giá. Đường dẫn từng tin đăng nằm trong \texttt{docs/hardware/mua-linh-kien.md}.
+    \item Phải mở lại từng đường dẫn để xác nhận giá và phân loại trước khi đặt.
+    \item \textbf{Tại ngày 02/12/2026 chưa có phần cứng được lắp}; hệ thống đang kiểm thử bằng node giả lập và Wokwi.
+    \item Thiết bị sẵn có, không tính tiền: laptop (edge server); 2 sạc 5 V (một cái từ 2 A) và 2 cáp USB-C truyền được dữ liệu; router hoặc điện thoại phát Wi-Fi 2.4 GHz; đồng hồ vạn năng (mượn).
+\end{itemize}
+
+\section{Đối chiếu đại lượng cần đo với linh kiện}
+
+\begin{longtable}{L{2.0cm} L{2.9cm} L{4.8cm} L{4.8cm}}
+\caption{Đại lượng -- linh kiện -- lý do lựa chọn}\label{tab:sensors}\\
+\toprule
+\hd{Đại lượng} & \hd{Linh kiện chọn} & \hd{Lý do} & \hd{Phương án khác và lý do chưa chọn} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Đại lượng} & \hd{Linh kiện chọn} & \hd{Lý do} & \hd{Phương án khác và lý do chưa chọn} \\
+\midrule
+\endhead
+Nhiệt độ, độ ẩm & AHT20 (I2C) & Số, chính xác hơn DHT11; chung bus I2C. & \textbf{DHT11}: rẻ hơn nhưng độ phân giải kém. \\
+\midrule
+Có người & PIR HC-SR501 & Rẻ, đầu ra số, không thu hình ảnh. Hạn chế: chỉ phát hiện chuyển động, bù bằng $T_{hold}$. & \textbf{Radar mm-wave}: đắt hơn. \textbf{Camera}: vi phạm NFR-10. \\
+\midrule
+Độ sáng & BH1750 (Z1), module quang trở có chân AO (Z2) & BH1750 cho lux; quang trở rẻ cho giá trị tương đối. & Hai BH1750: tốn thêm khoảng 37.000 đ. \\
+\midrule
+CO$_2$ & \textbf{MH-Z19} (NDIR, UART), một cảm biến ở Z1 & Đo CO$_2$ thật. Cần làm nóng; chú ý hiệu chỉnh nền tự động (ABC). & \textbf{MQ-135}: không chọn lọc CO$_2$. \textbf{ENS160+AHT21} (khoảng 155.000 đ): eCO$_2$ ước tính -- phương án dự phòng nếu MH-Z19 không về kịp. \\
+\midrule
+Vi điều khiển & ESP32-C3 SuperMini & Thuộc họ ESP32, Wi-Fi, USB-C, rẻ. & \textbf{ESP32 DevKit}: đắt hơn khoảng 40\%. \\
+\midrule
+Cơ cấu chấp hành & LED 5 mm; quạt 5 V; transistor S8050 & Tải DC điện áp thấp, an toàn. & \textbf{Rơ-le}: không cần với tải 5 V. \\
+\bottomrule
+\end{longtable}
+
+\section{Nút cảm biến: bảng chân}
+
+\begin{longtable}{L{3.2cm} C{1.2cm} L{2.6cm} L{2.4cm} L{4.8cm}}
+\caption{Bảng chân ESP32-C3}\label{tab:pins}\\
+\toprule
+\hd{Tín hiệu} & \hd{GPIO} & \hd{Nút Z1} & \hd{Nút Z2} & \hd{Ghi chú} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Tín hiệu} & \hd{GPIO} & \hd{Nút Z1} & \hd{Nút Z2} & \hd{Ghi chú} \\
+\midrule
+\endhead
+I2C SDA & 6 & AHT20, BH1750 & AHT20 & Cấp 3,3 V. Wokwi: chân dữ liệu DHT22 \\
+I2C SCL & 7 & AHT20, BH1750 & AHT20 & \\
+UART RX (nối TX cảm biến) & 4 & MH-Z19 & -- & Cấp 5 V, tín hiệu 3,3 V \\
+UART TX (nối RX cảm biến) & 3 & MH-Z19 & -- & Wokwi: biến trở thay CO$_2$ \\
+PIR OUT & 10 & HC-SR501 & HC-SR501 & Cấp 5 V \\
+LDR AO & 1 & -- & Quang trở & ADC1. Wokwi Z1 dùng chân này \\
+LED đèn (PWM) & 5 & LED + 220 $\Omega$ & LED + 220 $\Omega$ & \\
+Quạt & 0 & 1 k$\Omega$ $\rightarrow$ cực B S8050 & LED + 220 $\Omega$ & B kéo xuống GND qua 10 k$\Omega$ \\
+Nút bấm & 9 & Nút BOOT & Nút BOOT & Không giữ khi cấp nguồn \\
+LED trạng thái & 8 & LED trên bo & LED trên bo & \\
+\bottomrule
+\end{longtable}
+
+Quạt nối giữa 5 V và cực C của S8050, cực E xuống GND, diode 1N4007 song song quạt (vạch về phía 5 V). Tụ 470--1000 $\mu$F giữa 5 V và GND trên mỗi breadboard. Mọi GND trong một nút nối chung. Không dùng điện 220 V (SAF-01). Dòng tiêu thụ thực tế sẽ đo khi lắp \tl{Ch5 tr.49}.
+
+\section{Danh mục vật tư và tổng chi phí}
+
+\begin{longtable}{C{0.7cm} L{5.4cm} C{0.9cm} R{2.1cm} R{2.2cm} L{2.8cm}}
+\caption{Danh mục vật tư (giá khảo sát 13/11/2026, chưa gồm phí vận chuyển)}\label{tab:bom}\\
+\toprule
+\hd{STT} & \hd{Hạng mục} & \hd{SL} & \hd{Đơn giá (đ)} & \hd{Thành tiền (đ)} & \hd{Ghi chú} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{STT} & \hd{Hạng mục} & \hd{SL} & \hd{Đơn giá (đ)} & \hd{Thành tiền (đ)} & \hd{Ghi chú} \\
+\midrule
+\endhead
+1 & ESP32-C3 SuperMini (đã hàn chân) & 2 & 60.000 & 120.000 & Z1, Z2 \\
+2 & Module AHT20 (I2C) & 2 & 26.000 & 52.000 & Nhiệt độ, độ ẩm \\
+3 & Module PIR HC-SR501 & 2 & 22.101 & 44.202 & Có người \\
+4 & Module BH1750 & 1 & 47.028 & 47.028 & Lux, Z1 \\
+5 & Module quang trở (có chân AO) & 1 & 10.000 & 10.000 & Z2 \\
+6 & MH-Z19 (NDIR CO$_2$) & 1 & 468.641 & 468.641 & Z1 \\
+7 & Quạt 5 V mini & 1 & 18.000 & 18.000 & Z1 \\
+8 & LED 5 mm (gói) & 1 & 15.000 & 15.000 & \\
+9 & Transistor S8050 (gói) & 1 & 10.000 & 10.000 & \\
+10 & Breadboard 830 lỗ & 2 & 40.700 & 81.400 & Mỗi nút một bảng \\
+11 & Dây đực--đực 20 cm & 1 & 29.000 & 29.000 & \\
+\midrule
+\multicolumn{4}{l}{\textbf{Cộng các mục đã khảo giá}} & \textbf{895.271} & \\
+12 & Dây đực--cái 20 cm & 1 & -- & $\approx$ 25.000 & Chưa khảo giá \\
+13 & Điện trở, diode 1N4007, tụ lọc & -- & -- & $\approx$ 20.000 & Chưa khảo giá \\
+\midrule
+\multicolumn{4}{l}{\textbf{Tổng dự toán}} & \textbf{$\approx$ 940.000} & Ship ước tính 40--60k \\
+\bottomrule
+\end{longtable}
+
+\textbf{Kiểm soát ngân sách:} cộng phí vận chuyển, tổng khoảng 980.000--1.000.000 đồng, sát trần. Nếu vượt, thay BH1750 bằng một module quang trở (giảm khoảng 37.000 đ). Giá MH-Z19 trên thị trường chênh lệch lớn (khoảng 220.000--787.000 đ); cần xác nhận đúng mã MH-Z19B/C, giao tiếp UART và được đổi trả. Nếu không mua được ở mức khoảng 500.000 đ hoặc hàng không về trước 10/12/2026, dùng ENS160+AHT21 và ghi rõ đó là \textbf{eCO$_2$ ước tính}.
+
+\section{Hiệu chuẩn sau khi lắp}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Ánh sáng:} đọc cảm biến khi LED tắt và khi LED 100\%; hiệu số là hệ số hiệu chuẩn nhập ở màn hình Cấu hình. Bỏ qua bước này đèn có thể dao động (lỗi BUG-004 đã gặp trên node giả lập).
+    \item \textbf{CO$_2$:} làm nóng ít nhất 3 phút; đặt nơi được thông gió hằng ngày hoặc tắt hiệu chỉnh nền tự động theo datasheet của đúng mã đã mua.
+    \item \textbf{PIR:} chờ khoảng 1 phút sau khi cấp nguồn; chỉnh để hai khu không thấy chuyển động của nhau.
+\end{enumerate}
+
+\section{Lộ trình nâng cấp khi có thêm ngân sách}\label{sec:upgrade}
+
+\begin{longtable}{C{0.7cm} L{5.2cm} L{8.6cm}}
+\caption{Nâng cấp theo thứ tự ưu tiên}\\
+\toprule
+\hd{\#} & \hd{Nâng cấp} & \hd{Lợi ích} \\
+\midrule
+\endhead
+1 & Nút thật thứ ba (ESP32-C3, AHT20, PIR, quang trở) & Ba khu vực thật. \\
+2 & BH1750 cho mọi khu vực & Độ rọi theo lux thống nhất. \\
+3 & Radar mm-wave thay PIR & Phát hiện người ngồi yên; rút ngắn $T_{hold}$. \\
+4 & Cảm biến CO$_2$ NDIR cho từng khu vực & Đáp ứng đầy đủ FR-01. \\
+\bottomrule
+\end{longtable}
+
+\section{Đánh giá khả thi}
+
+\begin{longtable}{L{2.8cm} L{8.4cm} C{3.2cm}}
+\caption{Đánh giá khả thi}\\
+\toprule
+\hd{Khía cạnh} & \hd{Đánh giá} & \hd{Kết luận} \\
+\midrule
+\endhead
+Kỹ thuật & Phần mềm đã chạy với node giả lập; firmware chạy trên Wokwi. Chưa viết trình đọc cảm biến thật; chưa đo nguồn khi bật quạt và MH-Z19. & Khả thi, còn việc \\
+Kinh tế & $\approx$ 940.000 đ chưa gồm ship, trần 1.000.000 đ; phần mềm mã nguồn mở. & Biên rất mỏng \\
+Chức năng & FR-01 đáp ứng một phần: CO$_2$ thật nhưng chỉ ở một khu vực (mức phòng). & Cần giảng viên chấp thuận \\
+Tiến độ & Rủi ro chính là thời gian giao MH-Z19 (mốc 10/12/2026). & Cần đặt ngay \\
+\bottomrule
+\end{longtable}
+
+\section{Chi phí đầu tư và vận hành}
+
+\begin{longtable}{L{4.6cm} L{6.3cm} L{3.8cm}}
+\caption{CapEx / OpEx của prototype \tl{Ch1 tr.77}}\\
+\toprule
+\hd{Khoản mục} & \hd{Nội dung} & \hd{Ước tính} \\
+\midrule
+\endhead
+\multicolumn{3}{l}{\textbf{CapEx}} \\
+Thiết bị, linh kiện & Bảng~\ref{tab:bom} & $\approx$ 940.000 đ \\
+Mạng, máy chủ, phần mềm & Thiết bị sẵn có, mã nguồn mở & 0 đ \\
+\midrule
+\multicolumn{3}{l}{\textbf{OpEx hằng năm (giả định cần kiểm chứng)}} \\
+Điện cho nút & Sẽ đo thực tế & Nhỏ \\
+Điện cho edge server & Laptop chạy liên tục; máy tính nhúng tiết kiệm hơn & Khoản lớn nhất \\
+Cước, đám mây & Không dùng & 0 đ \\
+\bottomrule
+\end{longtable}
+
+\section{Lợi ích dự kiến và phân tích độ nhạy}
+
+\[ E_{tk} = P_{\text{tải}} \times h_{\text{lp}} \times r \times D \qquad\qquad S = E_{tk} \times g \]
+\textbf{Giả định (phải thay bằng khảo sát phòng học thật):} $P_{\text{tải}} \approx$ 0,48 kW (12 bóng tuýp LED 20 W và 4 quạt trần 60 W); $D$ = 200 ngày; $g$ = 2.500 đ/kWh.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.3}
+\caption{Hai kịch bản lợi ích năng lượng cho một phòng}\label{tab:sens}
+\begin{tabular}{|L{5.0cm}|C{4.2cm}|C{4.2cm}|}
+\hline
+\hd{Tham số / kết quả} & \hd{Cơ sở} & \hd{Thận trọng} \\
+\hline
+$h_{\text{lp}}$ (giờ/ngày) & 2,0 & 0,5 \\
+$r$ & 80\% & 50\% \\
+$E_{tk}$ (kWh/năm) & 153,6 & 24 \\
+$S$ (đồng/năm) & $\approx$ 384.000 & $\approx$ 60.000 \\
+Hoàn vốn phần cứng prototype ($\approx$ 940.000 đ) & $\approx$ 2,4 năm & $\approx$ 15,7 năm \\
+\hline
+\end{tabular}
+\end{table}
+
+Con số này chưa tính chi phí tích hợp với đèn, quạt điện lưới của phòng thật và điện cho máy chủ. Số liệu lãng phí trên dashboard hiện là ước lượng theo công suất khai báo (đèn 80 W, quạt 60 W) từ dữ liệu mô phỏng, không phải đo điện năng.
+
+\textbf{Lợi ích không quy ra tiền:} cảnh báo sớm khi CO$_2$ tăng (FR-08); thống kê lãng phí theo khu vực (FR-09); tự phát hiện lỗi cảm biến và mất kết nối (FR-10).

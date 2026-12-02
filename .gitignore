@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/
+infra/certs/*
+!infra/certs/.gitkeep
+firmware/include/secrets.h
+firmware/.pio/
+*.db
+*.db-wal
+*.db-shm
+
+# Tệp phụ khi biên dịch LaTeX (PDF nộp nằm ở docs/design/)
+docs/design/latex/*.pdf
+docs/design/latex/**/*.aux
+docs/design/latex/*.log
+docs/design/latex/*.out
+docs/design/latex/*.toc

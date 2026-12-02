@@ -1,0 +1,369 @@
+\chapter{Thiết kế hệ thống IoT theo kiến trúc bốn lớp}
+
+Chương này trình bày kiến trúc bốn lớp \tl{Ch1 tr.22}, chuẩn truyền thông và giao thức tại từng chặng \tl{Ch5 tr.10}, đã cập nhật theo mã nguồn trong kho tại ngày 02/12/2026. Phần máy chủ, dashboard và node giả lập đã được hiện thực; firmware mới có bản chạy trên mạch mô phỏng Wokwi; phần cứng thật chưa lắp (Chương~\xref{ch:impl}{Hiện trạng triển khai}).
+
+\section{Nguyên tắc thiết kế}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Xử lý tại biên, không phụ thuộc Internet.} Broker, Core, CSDL và web chạy trên một edge server (laptop) trong LAN của phòng học. Nút có chế độ dự phòng cục bộ khi mất máy chủ \tl{Ch5 tr.26}. Ngoại lệ duy nhất: khi thử bằng Wokwi bản miễn phí, bản tin phải đi vòng qua một broker công cộng (mục~\ref{sec:wokwi}).
+    \item \textbf{Digital Twin là nguồn sự thật duy nhất.} Nút ghi \textit{reported}, bộ luật hoặc người dùng ghi \textit{desired}; giao diện đọc từ Twin.
+    \item \textbf{Kiến trúc lai về giao thức}: MQTT cho thiết bị -- máy chủ; HTTP/REST cho truy vấn và lệnh; WebSocket để đẩy thời gian thực.
+    \item \textbf{Mọi lệnh đi qua Core}: trình duyệt không kết nối broker, để lệnh được kiểm tra quyền (NFR-08) và ghi nhật ký (FR-12).
+    \item \textbf{Đơn giản trước}: SQLite, trang HTML/JS không cần bước build, thư viện phổ biến.
+\end{enumerate}
+
+\section{Sơ đồ kiến trúc tổng thể}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  layer/.style={rounded corners=3pt, draw=gray!60, minimum width=19.4cm, inner sep=0},
+  comp/.style={rounded corners=2pt, draw=hustblue, fill=white, font=\scriptsize, align=center, minimum height=0.85cm, inner sep=3pt},
+  own/.style={comp, line width=1.1pt},
+  third/.style={comp, draw=gray!70!black, dashed},
+  sub/.style={rounded corners=2pt, draw=hustblue, fill=lA, font=\tiny, align=center, minimum width=2.3cm, minimum height=0.75cm, inner sep=1pt},
+  lbl/.style={font=\scriptsize\bfseries, anchor=north west},
+  pr/.style={font=\tiny, fill=yellow!25, draw=orange!70!black, rounded corners=1pt, inner sep=1.5pt, align=center},
+  ar2/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]}, thick}]
+\node[layer, fill=lD, minimum height=2.0cm] at (0,9.0) {};
+\node[layer, fill=lC, minimum height=3.8cm] at (0,5.6) {};
+\node[layer, fill=lB, minimum height=1.9cm] at (0,2.4) {};
+\node[layer, fill=lA, minimum height=3.4cm] at (0,-0.6) {};
+\node[lbl] at (-9.6,9.95) {4. Lớp ứng dụng};
+\node[lbl] at (-9.6,7.45) {3. Lớp trung gian -- edge server (Docker Compose)};
+\node[lbl] at (-9.6,3.30) {2. Lớp mạng / gateway};
+\node[lbl] at (-9.6,1.05) {1. Lớp cảm nhận};
+\node[own, minimum width=5.6cm] (web) at (0.8,8.85) {Dashboard web (HTML/JS + Chart.js)\\Twin $\cdot$ lịch sử $\cdot$ nhật ký $\cdot$ phân tích $\cdot$ cấu hình};
+\node[third] (br) at (7.2,8.85) {Trình duyệt\\trong LAN};
+\node[third] (mq) at (-6.6,4.85) {Eclipse Mosquitto\\1883 (nội bộ Docker)\\8883 TLS, ACL};
+\node[own, minimum width=7.8cm, minimum height=2.95cm] (core) at (0.8,5.35) {};
+\node[font=\scriptsize\bfseries] at (0.8,6.55) {ClassTwin Core (Python / FastAPI)};
+\node[sub] at (-1.75,5.75) {Ingest \& kiểm tra};
+\node[sub] at (0.8,5.75) {Twin};
+\node[sub] at (3.35,5.75) {Bộ luật ngữ cảnh};
+\node[sub] at (-1.75,4.6) {Phân tích: ngưỡng,\\CO$_2$, lỗi, lãng phí};
+\node[sub] at (0.8,4.6) {Lệnh / ack\\Bộ định thời 1 s};
+\node[sub] at (3.35,4.6) {REST API\\+ WebSocket};
+\node[third] (db) at (7.4,5.05) {SQLite\\(một file)};
+\node[third] (ap) at (-2.5,2.25) {Router Wi-Fi 2.4 GHz riêng\\(phần cứng thật)};
+\node[comp, draw=gray, font=\tiny] at (5.6,2.25) {Wokwi: qua broker công cộng\\và cầu nối \texttt{scripts/wokwi.py}};
+\node[own, minimum width=5.6cm, minimum height=2.45cm] (n1) at (-6.3,-0.8) {};
+\node[font=\scriptsize\bfseries] at (-6.3,0.1) {Nút Z1: ESP32-C3};
+\node[font=\tiny, align=center] at (-6.3,-0.85) {AHT20 $\cdot$ BH1750 $\cdot$ MH-Z19 $\cdot$ PIR\\LED đèn (PWM) $\cdot$ quạt 5 V $\cdot$ nút BOOT\\(Wokwi: DHT22, quang trở, biến trở)};
+\node[font=\tiny, text=gray!40!black] at (-6.3,-1.75) {đệm offline $\cdot$ dự phòng cục bộ};
+\node[own, minimum width=5.6cm, minimum height=2.45cm] (n2) at (0,-0.8) {};
+\node[font=\scriptsize\bfseries] at (0,0.1) {Nút Z2: ESP32-C3};
+\node[font=\tiny, align=center] at (0,-0.85) {AHT20 $\cdot$ PIR $\cdot$ quang trở\\LED đèn (PWM) $\cdot$ nút BOOT\\(chưa có firmware riêng)};
+\node[font=\tiny, text=gray!40!black] at (0,-1.75) {hiện chạy bằng node giả lập};
+\node[third, minimum width=5.6cm, minimum height=2.45cm] (n3) at (6.3,-0.8) {};
+\node[font=\scriptsize\bfseries] at (6.3,0.1) {Node giả lập (Python)};
+\node[font=\tiny, align=center] at (6.3,-0.85) {Z1, Z2, Z3; bỏ nút nào\\khi có nút thật/Wokwi thay thế\\mọi bản tin mang cờ \texttt{sim}};
+\draw[ar2] (n1.north) -- node[pr, pos=0.45]{Wi-Fi\\MQTT/TLS} (ap.south west);
+\draw[ar2] (n2.north) -- node[pr, pos=0.5]{Wi-Fi / MQTT} (ap.south);
+\draw[ar2] (n3.north) -- node[pr, pos=0.5]{MQTT (Docker)} (ap.south east);
+\draw[ar2] (ap.north) -- node[pr]{MQTT} (mq.south);
+\draw[ar2] (mq.east) -- node[pr, above=3pt]{MQTT} (core.west);
+\draw[ar2] (core.east) -- node[pr, above=3pt]{SQL} (db.west);
+\draw[ar2] (core.north) -- node[pr]{HTTP REST + WebSocket} (web.south);
+\draw[ar2] (web.east) -- node[pr, above=3pt]{HTML/JS} (br.west);
+\end{tikzpicture}}
+\caption{Kiến trúc tổng thể bốn lớp của ClassTwin. Viền đậm: thành phần nhóm xây dựng; viền nét đứt: dùng lại hoặc thành phần mô phỏng}
+\label{fig:arch}
+\end{figure}
+
+\section{Mô tả các lớp và thành phần}
+
+\begin{longtable}{L{2.2cm} L{3.4cm} L{6.4cm} L{2.8cm}}
+\caption{Thành phần theo lớp}\\
+\toprule
+\hd{Lớp} & \hd{Thành phần} & \hd{Chức năng} & \hd{Tình trạng} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Lớp} & \hd{Thành phần} & \hd{Chức năng} & \hd{Tình trạng} \\
+\midrule
+\endhead
+1. Cảm nhận & Firmware ESP32-C3 (\texttt{firmware/}) & Đo, gán thời gian NTP, publish; nhận lệnh, PWM/GPIO, ack; đệm offline; dự phòng cục bộ. & Chạy trên Wokwi (Z1) \\
+& Node giả lập (\texttt{simulator/}) & Cùng hợp đồng bản tin với firmware; mô hình nhiệt độ và CO$_2$ đơn giản. & Đã hiện thực \\
+& Cảm biến, cơ cấu chấp hành thật & AHT20, BH1750, quang trở, MH-Z19, PIR, LED, quạt 5 V -- chi tiết \DBOM. & Chưa lắp \\
+\midrule
+2. Mạng & Router Wi-Fi riêng & LAN 2.4 GHz cho nút và edge server. & Chưa dùng \\
+\midrule
+3. Trung gian & Mosquitto & Tài khoản từng nút, ACL theo chủ đề, retained, LWT, TLS 8883. & Đã hiện thực \\
+& ClassTwin Core (\texttt{backend/}) & Ingest, Twin, bộ luật, phân tích, lệnh, REST, WebSocket, định thời. & Đã hiện thực \\
+& SQLite & Người dùng, thiết bị, cấu hình, nhật ký, dữ liệu đo; xóa dữ liệu quá 90 ngày. & Đã hiện thực \\
+& NTP (chrony) & Dịch vụ tùy chọn cho nút thật trong LAN; Wokwi dùng NTP công cộng. & Có cấu hình, chưa dùng \\
+\midrule
+4. Ứng dụng & Dashboard (\texttt{web/}) & Twin, lịch sử, cảnh báo và nhật ký, phân tích, cấu hình; phân quyền. & Đã hiện thực \\
+\bottomrule
+\end{longtable}
+
+\section{Chuẩn truyền thông và giao thức tại từng chặng}
+
+\begin{longtable}{L{2.8cm} L{2.0cm} L{2.3cm} L{3.6cm} L{3.8cm}}
+\caption{Bảng chặng truyền thông}\label{tab:hops}\\
+\toprule
+\hd{Chặng} & \hd{Chuẩn kết nối} & \hd{Giao thức ứng dụng} & \hd{Bảo mật / tin cậy} & \hd{Ghi chú} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Chặng} & \hd{Chuẩn kết nối} & \hd{Giao thức ứng dụng} & \hd{Bảo mật / tin cậy} & \hd{Ghi chú} \\
+\midrule
+\endhead
+Cảm biến $\leftrightarrow$ ESP32 & I2C, UART, GPIO, ADC1, PWM & -- & Dây ngắn trên breadboard & Wokwi: DHT22 một dây, biến trở thay MH-Z19 \\
+Nút thật $\leftrightarrow$ broker & Wi-Fi 2.4 GHz & MQTT 3.1.1 & TLS 8883, tài khoản riêng, ACL, QoS 1 & Phía broker đã kiểm chứng; firmware TLS chưa viết \\
+Wokwi $\leftrightarrow$ broker công cộng $\leftrightarrow$ cầu nối & Internet & MQTT 3.1.1 & Không mã hóa ở chặng công cộng; tiền tố chủ đề ngẫu nhiên & Chỉ dùng cho dữ liệu mô phỏng \\
+Broker $\leftrightarrow$ Core, node giả lập & Mạng Docker nội bộ & MQTT 1883 & Có mật khẩu; không mở cổng ra máy chủ & Core dùng phiên lưu trữ, QoS 1 \\
+Core $\leftrightarrow$ CSDL & Cùng máy & SQL (SQLite) & Volume Docker & \\
+Core $\leftrightarrow$ trình duyệt & LAN & HTTP REST (JSON) & Phiên đăng nhập, 2 vai trò & Chưa có HTTPS \\
+Core $\rightarrow$ trình duyệt & LAN & WebSocket & Kiểm tra phiên & Đẩy sự kiện, không polling \\
+\bottomrule
+\end{longtable}
+
+\section{Luồng dữ liệu và luồng điều khiển}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  head/.style={draw, fill=lA, rounded corners, font=\scriptsize\bfseries, minimum width=2.3cm, minimum height=0.6cm, align=center},
+  msg/.style={-{Stealth[length=1.8mm]}, thick}, rmsg/.style={-{Stealth[length=1.8mm]}, thick, dashed},
+  t/.style={font=\tiny, fill=white, inner sep=1pt}]
+\foreach \n/\x/\lab in {nd/0/Nút,mq/3.2/Broker,co/6.4/Core,db/9.6/CSDL,ui/12.8/Dashboard,ad/16.0/Admin}{
+  \node[head] (\n) at (\x,0) {\lab};
+  \draw[gray, dashed] (\x,-0.3) -- (\x,-10.6);
+}
+\node[font=\scriptsize\bfseries, anchor=west, text=hustblue] at (-1.2,-0.65) {(a) Luồng dữ liệu -- UC01};
+\draw[msg] (0,-1.2) -- node[t,above]{PUBLISH telemetry (QoS 1)} (3.2,-1.2);
+\draw[msg] (3.2,-1.9) -- node[t,above]{chuyển tiếp} (6.4,-1.9);
+\draw[msg] (6.4,-2.3) -- node[t,above]{INSERT (bỏ trùng)} (9.6,-2.3);
+\node[t, draw, fill=lC, font=\tiny] at (6.4,-2.85) {cờ chất lượng $\cdot$ cập nhật Twin $\cdot$ luật};
+\draw[msg] (6.4,-3.35) -- node[t,above]{WS: twin.update} (12.8,-3.35);
+\node[font=\scriptsize\bfseries, anchor=west, text=hustblue] at (-1.2,-4.1) {(b) Luồng điều khiển thủ công -- UC05};
+\draw[msg] (16.0,-4.6) -- node[t,above]{bấm bật quạt} (12.8,-4.6);
+\draw[msg] (12.8,-5.0) -- node[t,above]{POST /actuators/\{id\}/commands} (6.4,-5.0);
+\draw[msg] (6.4,-5.4) -- node[t,above]{ghi override + lệnh} (9.6,-5.4);
+\draw[rmsg] (6.4,-5.75) -- node[t,above]{202 (pending)} (12.8,-5.75);
+\draw[msg] (6.4,-6.15) -- node[t,above]{PUBLISH cmd (QoS 1)} (3.2,-6.15);
+\draw[msg] (3.2,-6.5) -- node[t,above]{cmd} (0,-6.5);
+\node[t, draw, fill=lC, font=\tiny] at (0,-6.95) {PWM/GPIO};
+\draw[msg] (0,-7.55) -- node[t,above]{PUBLISH cmd/ack + state} (3.2,-7.55);
+\draw[msg] (3.2,-7.75) -- (6.4,-7.75);
+\draw[msg] (6.4,-8.1) -- node[t,above]{cập nhật kết quả, độ trễ} (9.6,-8.1);
+\draw[msg] (6.4,-8.5) -- node[t,above]{WS: command.update} (12.8,-8.5);
+\node[font=\scriptsize\bfseries, anchor=west, text=hustblue] at (-1.2,-9.2) {(c) Mất kết nối -- NFR-06};
+\draw[msg, red!70!black] (3.2,-9.7) -- node[t,above]{LWT: status = offline} (6.4,-9.7);
+\draw[msg, red!70!black] (6.4,-10.1) -- node[t,above]{WS: alert.opened, twin.update} (12.8,-10.1);
+\end{tikzpicture}}
+\caption{Sơ đồ tuần tự của ba luồng chính}
+\label{fig:seq}
+\end{figure}
+
+\section{Đặc tả giao diện MQTT}
+
+\textbf{Quy ước chủ đề:} \topic{classtwin/v1/\{room\}/\{node\}/\{type\}}. Chủ đề không chứa khu vực: ánh xạ nút $\rightarrow$ khu vực nằm trong CSDL. Tên nút trùng tên người dùng MQTT; tệp ACL được sinh từ biến \texttt{MQTT\_NODES}: nút chỉ ghi được \texttt{telemetry}, \texttt{state}, \texttt{event}, \texttt{status}, \texttt{cmd/ack} của chính nó và chỉ đọc \texttt{cmd}, \texttt{config} của nó (NFR-09).
+
+\begin{longtable}{L{2.2cm} L{2.4cm} C{0.9cm} C{1.8cm} L{7.0cm}}
+\caption{Danh mục chủ đề MQTT}\label{tab:topics}\\
+\toprule
+\hd{\{type\}} & \hd{Hướng} & \hd{QoS} & \hd{Retained} & \hd{Trường (ngoài \texttt{v}, \texttt{node})} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{\{type\}} & \hd{Hướng} & \hd{QoS} & \hd{Retained} & \hd{Trường (ngoài \texttt{v}, \texttt{node})} \\
+\midrule
+\endhead
+\texttt{telemetry} & Nút $\rightarrow$ Core & 1 & Không & \texttt{boot\_id}, \texttt{seq}, \texttt{ts} (ms UTC, có thể \texttt{null}), \texttt{temp\_c}, \texttt{rh}, \texttt{co2\_ppm}, \texttt{lux}, \texttt{light\_pct}, \texttt{presence}, \texttt{warmup}, \texttt{buffered}, \texttt{sim} \\
+\texttt{event} & Nút $\rightarrow$ Core & 1 & Không & \texttt{type} = \texttt{presence} hoặc \texttt{button}; \texttt{ts} \\
+\texttt{state} & Nút $\rightarrow$ Core & 1 & Có & \texttt{light}, \texttt{fan}, \texttt{boot\_id}, \texttt{uptime\_s}, \texttt{reset\_reason}, \texttt{fw} \\
+\texttt{status} & Nút/broker $\rightarrow$ Core & 1 & Có & \texttt{status} = \texttt{online}/\texttt{offline} (LWT) \\
+\texttt{cmd} & Core $\rightarrow$ Nút & 1 & \textbf{Không} & \texttt{cmd\_id}, \texttt{actuator}, \texttt{value}, \texttt{source}, \texttt{issued\_at}, \texttt{expires\_at} \\
+\texttt{cmd/ack} & Nút $\rightarrow$ Core & 1 & Không & \texttt{cmd\_id}, \texttt{result} = \texttt{ok}/\texttt{rejected}/\texttt{expired}, \texttt{light} hoặc \texttt{fan} \\
+\texttt{config} & Core $\rightarrow$ Nút & 1 & Có & \texttt{mode}, \texttt{telemetry\_s}, \texttt{t\_hold\_s}, \texttt{policy} \{\texttt{light\_pct}, \texttt{bright\_light\_pct}, \texttt{fan\_on\_c}, \texttt{fan\_on\_co2}\} \\
+\bottomrule
+\end{longtable}
+
+\textbf{Ví dụ bản tin lệnh và xác nhận:}
+\begin{Verbatim}[fontsize=\footnotesize, frame=single]
+classtwin/v1/R101/node-z1/cmd
+{"v":1,"cmd_id":"9f2c4a1b7d3e5f60","actuator":"fan","value":1,
+ "source":"override","issued_at":1796218800000,"expires_at":1796218810000}
+
+classtwin/v1/R101/node-z1/cmd/ack
+{"v":1,"node":"node-z1","cmd_id":"9f2c4a1b7d3e5f60","result":"ok","fan":1}
+\end{Verbatim}
+
+\textbf{Độ tin cậy:} Core đăng ký bằng phiên lưu trữ (\textit{clean session} tắt) để broker giữ bản tin QoS 1 khi Core khởi động lại; dữ liệu giao bù đã cũ chỉ vào lịch sử, không ghi đè Twin. Lệnh không xếp hàng khi mất broker; hết hạn sau 10 s; không nhận ack sau 3 s thì gửi lại một lần. Nút dùng phiên tạm, keep-alive 10 s (node giả lập) hoặc 15 s (firmware).
+
+\section{Firmware nút và node giả lập}\label{sec:fw}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[st/.style={draw, rounded corners, fill=lA, font=\scriptsize, align=center, minimum width=2.8cm, minimum height=0.75cm},
+  ar/.style={-{Stealth[length=1.8mm]}, thick}, t/.style={font=\tiny, align=center}]
+\node[st] (boot) at (0,0) {BOOT\\sinh \texttt{boot\_id}};
+\node[st] (wifi) at (3.8,0) {Wi-Fi + NTP};
+\node[st] (mqtt) at (7.6,0) {Kết nối MQTT\\thử lại mỗi 5 s};
+\node[st, fill=lB] (run) at (7.6,-2.2) {ONLINE\\đo $\cdot$ lệnh $\cdot$ gửi bù};
+\node[st, fill=lC] (off) at (2.4,-2.2) {OFFLINE\\đệm vòng $\cdot$ giữ trạng thái};
+\node[st, fill=lD] (fb) at (2.4,-4.1) {DỰ PHÒNG CỤC BỘ\\theo cấu hình đã nhận};
+\draw[ar] (boot)--(wifi); \draw[ar] (wifi)--(mqtt); \draw[ar] (mqtt)--(run);
+\draw[ar] ([yshift=-3pt]run.west)--node[t,below]{mất kết nối}([yshift=-3pt]off.east);
+\draw[ar] ([yshift=3pt]off.east)--node[t,above]{kết nối lại}([yshift=3pt]run.west);
+\draw[ar] (off)--node[t,right]{mất $>$ 60 s}(fb);
+\draw[ar] (fb.east) -| node[t,pos=0.25,below]{kết nối lại} (run.south);
+\end{tikzpicture}
+\caption{Trạng thái hoạt động của firmware}
+\label{fig:fsm}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Vòng lặp:} một vòng \texttt{loop()} dùng \texttt{millis()}; đo theo chu kỳ nhận từ cấu hình (mặc định 10 s).
+    \item \textbf{Đệm offline:} bộ đệm vòng 360 mẫu trong RAM; chỉ đệm mẫu đã có thời gian NTP; gửi bù với cờ \texttt{buffered}. Core bỏ trùng theo (nút, \texttt{ts}).
+    \item \textbf{Dự phòng cục bộ (REL-03):} mất kết nối quá 60 s thì nút áp dụng chính sách đã nhận: không có chuyển động trong $T_{hold}$ thì tắt đèn, quạt; ngược lại đặt đèn theo chính sách và bật/tắt quạt theo nhiệt độ, CO$_2$ có trễ. Khi mất kết nối, nút bấm đảo đèn tại chỗ.
+    \item \textbf{Lệnh:} từ chối giá trị ngoài miền; trả \texttt{expired} nếu lệnh quá hạn (khi đã đồng bộ giờ).
+    \item \textbf{Thư viện:} \texttt{256dpi/MQTT} (hỗ trợ publish QoS 1), \texttt{ArduinoJson}, \texttt{DHTesp}; biên dịch bằng PlatformIO trong Docker.
+    \item \textbf{Chưa có:} trình đọc AHT20, BH1750, MH-Z19; kết nối TLS; lưu cấu hình vào bộ nhớ không mất; chủ động cấu hình watchdog; gửi sự kiện khi vượt ngưỡng cục bộ.
+\end{itemize}
+
+\subsection{Mạch mô phỏng Wokwi và cầu nối}\label{sec:wokwi}
+
+Bản Wokwi mô phỏng nút Z1 trên ESP32-C3 với linh kiện thay thế: DHT22 (thay AHT20), module quang trở (thay BH1750), biến trở trượt 400--2000 ppm (thay MH-Z19), LED (thay quạt). Vì LED ảo không chiếu vào cảm biến ảo, firmware cộng 3 lux cho mỗi 1\% đèn để khớp hệ số hiệu chuẩn 300 lux của node mô phỏng.
+
+Bản Wokwi miễn phí không truy cập được mạng trên máy, nên dùng đường vòng: Wokwi $\leftrightarrow$ broker công cộng $\leftrightarrow$ \texttt{scripts/wokwi.py bridge} $\leftrightarrow$ broker của nhóm. Cầu nối đăng nhập bằng tài khoản của đúng nút \texttt{node-z1}, bỏ bản tin retained từ phía công cộng. Người biết tiền tố chủ đề có thể đọc hoặc giả mạo nút này, nên cầu nối chỉ chạy khi thử.
+
+\section{Mô hình Digital Twin và các mô-đun backend}
+
+Twin của mỗi khu vực được giữ trong bộ nhớ và dựng lại từ CSDL khi khởi động (mọi nút coi là offline cho tới khi có bản tin mới). Nội dung chính:
+
+\begin{Verbatim}[fontsize=\footnotesize, frame=single]
+zone Z2
+  reported : temp_c(good) rh(good) lux(good)   // mỗi giá trị kèm chất lượng, ts
+  occupancy: occupied | vacant | unknown
+  actuator : reported, desired, source, reason, override_until,
+             sync = in_sync | pending | out_of_sync | failed | offline
+  nodes    : status, last_seen, fw, uptime_s
+room R101  : mode, mode_source, co2_ppm (mẫu tốt mới nhất), auto_paused_until
+\end{Verbatim}
+
+\begin{longtable}{L{4.2cm} L{10.4cm}}
+\caption{Mô-đun của ClassTwin Core}\\
+\toprule
+\hd{Tệp} & \hd{Trách nhiệm} \\
+\midrule
+\endhead
+\texttt{ingest.py} & Kiểm tra chủ đề, kích thước, lược đồ, thời gian; bỏ trùng; gán chất lượng; cập nhật Twin. \\
+\texttt{engine.py}, \texttt{domain/rules.py} & Occupancy, tự chuyển Empty, quyết định thiết bị theo BR-01--BR-04. \\
+\texttt{analytics.py}, \texttt{domain/} & Ngưỡng, dự báo CO$_2$, lãng phí, lỗi cảm biến (BR-05--BR-09). \\
+\texttt{commands.py}, \texttt{control.py} & Gửi lệnh, ack, gửi lại, hết hạn; mode, override, tạm dừng; cấu hình xuống nút. \\
+\texttt{domain/co2model.py}, \texttt{reports.py} & Mô hình cân bằng khối CO$_2$, tổng hợp lịch sử, năng lượng, chỉ số tin cậy. \\
+\texttt{api/}, \texttt{auth.py} & REST, WebSocket, xác thực và phân quyền. \\
+\bottomrule
+\end{longtable}
+
+\textbf{Mô hình CO$_2$ (bổ sung so với thiết kế ban đầu).} Phòng được coi là một vùng hòa trộn đều: $dC/dt = N G / V - \lambda (C - C_{ng})$, với $N$ số người, $G = 0{,}0052$ L/s, $V$ thể tích phòng, $\lambda$ số lần trao đổi không khí mỗi giờ. Core ước lượng $\lambda$ từ đoạn CO$_2$ giảm khi phòng trống, ước lượng số người khi có dự báo, và cho phép mô phỏng giả định (\textit{what-if}). Mọi kết quả là ước lượng.
+
+\section{Lược đồ cơ sở dữ liệu}
+
+\begin{longtable}{L{3.0cm} L{7.8cm} L{3.9cm}}
+\caption{Lược đồ CSDL (\texttt{backend/app/schema.sql}); mọi mốc thời gian là mili giây UTC}\label{tab:db}\\
+\toprule
+\hd{Bảng} & \hd{Trường chính} & \hd{Khóa / ghi chú} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Bảng} & \hd{Trường chính} & \hd{Khóa / ghi chú} \\
+\midrule
+\endhead
+\texttt{users}, \texttt{sessions} & username, pw\_hash, role; token\_hash, user\_id, expires\_at & Mật khẩu băm scrypt; phiên lưu dạng băm \\
+\texttt{rooms} & mode, mode\_source, auto\_paused\_until, volume\_m3, outdoor\_co2\_ppm & \\
+\texttt{zones} & room\_id, name, role, position, light\_gain\_lux, light\_gain\_pct & Hệ số hiệu chuẩn ánh sáng \\
+\texttt{nodes} & zone\_id, kind (real/simulated), status, last\_seen, boot\_id, fw, uptime\_s, reset\_reason & \\
+\texttt{actuators} & node\_id, zone\_id, type, rated\_power\_w, reported, desired, desired\_reason, override\_value, override\_until & \\
+\texttt{telemetry} & node\_id, ts, zone\_id, boot\_id, seq, received\_at, ts\_source, temp\_c, rh, co2\_ppm, lux, light\_pct, presence, quality, buffered, sim & PK (node\_id, ts); trigger chặn UPDATE \\
+\texttt{thresholds} & zone\_id, metric, warn/crit hi/lo, hysteresis, confirm\_samples, confirm\_s & PK (zone\_id, metric) \\
+\texttt{mode\_policies} & mode, zone\_role, light\_pct, bright\_light\_pct, fan\_on\_c, fan\_on\_co2 & PK (mode, zone\_role) \\
+\texttt{alerts} & type, severity, zone\_id, node\_id, metric, message, value, status, opened\_at, ack\_at, ack\_by, closed\_at & \\
+\texttt{commands} & cmd\_id, actuator\_id, value, source, requested\_by, sent\_at, expires\_at, attempts, status, latency\_ms & Độ trễ đo bằng đồng hồ đơn điệu \\
+\texttt{energy\_events} & zone\_id, actuator\_id, started\_at, ended\_at, rated\_power\_w, energy\_wh & \\
+\texttt{audit\_log} & ts, actor, action, target, detail & \\
+\texttt{node\_events} & node\_id, ts, kind (online/offline/boot) & Chỉ số độ tin cậy \\
+\texttt{ingest\_rejects} & ts, topic, reason, payload & Bản tin bị từ chối \\
+\bottomrule
+\end{longtable}
+
+\section{Danh sách điểm cuối API}
+
+Tiền tố chung \texttt{/api/v1} (trừ WebSocket). Tài liệu OpenAPI được sinh tự động tại \texttt{/docs}.
+
+{\small
+\begin{longtable}{L{1.6cm} L{6.2cm} L{4.6cm} L{2.2cm}}
+\caption{Điểm cuối REST/WebSocket}\label{tab:api}\\
+\toprule
+\hd{PT} & \hd{Đường dẫn} & \hd{Chức năng} & \hd{Quyền} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{PT} & \hd{Đường dẫn} & \hd{Chức năng} & \hd{Quyền} \\
+\midrule
+\endhead
+POST & \texttt{/auth/login}, \texttt{/auth/logout} & Đăng nhập, đăng xuất & Công khai \\
+GET & \texttt{/auth/me} & Người dùng hiện tại & Đăng nhập \\
+GET & \texttt{/health} & Trạng thái Core và MQTT & Công khai \\
+GET & \texttt{/rooms/\{id\}/twin} & Ảnh chụp Twin & Viewer \\
+PUT & \texttt{/rooms/\{id\}/mode} & Đổi chế độ & Admin \\
+PUT & \texttt{/rooms/\{id\}/automation} & Tạm dừng / bật lại tự động & Admin \\
+PUT & \texttt{/rooms/\{id\}} & Thể tích phòng, CO$_2$ ngoài trời & Admin \\
+POST & \texttt{/actuators/\{id\}/commands} & Lệnh thủ công + override (202) & Admin \\
+DELETE & \texttt{/actuators/\{id\}/override} & Hủy override & Admin \\
+GET & \texttt{/commands}, \texttt{/commands/\{id\}} & Nhật ký lệnh & Admin \\
+GET & \texttt{/alerts?status=\&zone=} & Danh sách cảnh báo, phân trang & Viewer \\
+POST & \texttt{/alerts/\{id\}/ack}, \texttt{/close} & Xác nhận, đóng cảnh báo & Admin \\
+GET & \texttt{/zones} & Danh sách khu vực & Viewer \\
+GET, PUT & \texttt{/zones/\{id\}/thresholds} & Ngưỡng cảnh báo & Viewer / Admin \\
+PUT & \texttt{/zones/\{id\}/calibration} & Hiệu chuẩn ánh sáng & Admin \\
+GET & \texttt{/zones/\{id\}/telemetry?from=\&to=} & Dữ liệu gốc, phân trang con trỏ & Viewer \\
+GET & \texttt{/zones/\{id\}/telemetry/aggregate} & Tổng hợp theo khoảng & Viewer \\
+GET, PUT & \texttt{/policies}, \texttt{/policies/\{mode\}} & Chính sách chế độ & Viewer / Admin \\
+GET, POST & \texttt{/nodes} & Danh sách, thêm nút & Viewer / Admin \\
+GET & \texttt{/energy/summary} & Lãng phí năng lượng ước tính & Viewer \\
+GET & \texttt{/metrics/reliability} & Tỷ lệ bản tin đến, thời gian chạy & Viewer \\
+POST & \texttt{/metrics/interventions} & Ghi lần can thiệp thủ công & Admin \\
+GET & \texttt{/rooms/\{id\}/co2-model} & Trạng thái mô hình CO$_2$ & Viewer \\
+POST & \texttt{/rooms/\{id\}/co2-model/what-if} & Mô phỏng giả định & Viewer \\
+GET & \texttt{/audit}, \texttt{/ingest/rejects} & Nhật ký thao tác, bản tin bị loại & Admin \\
+WS & \texttt{/ws} & \texttt{twin.update}, \texttt{alert.opened}, \texttt{alert.updated}, \texttt{command.update} & Đăng nhập \\
+\bottomrule
+\end{longtable}
+}
+API chuỗi thời gian bắt buộc có \texttt{from}/\texttt{to}, tối đa 30 ngày mỗi lần truy vấn \tl{Ch5 tr.13}.
+
+\section{Giao diện người dùng}
+
+\begin{longtable}{L{3.4cm} L{8.8cm} L{2.5cm}}
+\caption{Các màn hình của dashboard}\\
+\toprule
+\hd{Màn hình} & \hd{Nội dung} & \hd{Use case} \\
+\midrule
+\endhead
+Đăng nhập & Tên đăng nhập, mật khẩu. & UC11 \\
+Tổng quan & Chế độ phòng, thẻ từng khu vực, chi tiết khu vực và điều khiển thủ công (thời hạn 5--120 phút), tạm dừng tự động 30 phút, cảnh báo đang mở. & UC02, UC03, UC05, UC06 \\
+Lịch sử & Biểu đồ CO$_2$, nhiệt độ, độ ẩm, độ rọi theo khu vực; khoảng 1 giờ, 6 giờ, 24 giờ, 7 ngày; xem dạng bảng. & UC07 \\
+Cảnh báo \& nhật ký & Cảnh báo, lịch sử lệnh, nhật ký thao tác, bản tin bị từ chối. & UC08 \\
+Phân tích & Mô phỏng what-if CO$_2$, độ tin cậy 7 ngày, lãng phí năng lượng 7 ngày. & FR-08, FR-09, NFR-05 \\
+Cấu hình (Admin) & Ngưỡng, chính sách chế độ, hiệu chuẩn ánh sáng, thông số phòng, thêm nút. & UC09, UC10 \\
+\bottomrule
+\end{longtable}
+Dữ liệu từ node giả lập hoặc Wokwi được gắn nhãn \textbf{MÔ PHỎNG}.
+
+\section{An toàn thông tin và quyền riêng tư}
+
+Đối chiếu theo checklist của bài giảng \tl{Ch5 tr.80}:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Broker:} từ chối kết nối ẩn danh; mỗi nút một tài khoản và ACL riêng; cổng cho thiết bị dùng TLS 8883 với CA nội bộ do broker sinh; khóa riêng không rời volume.
+    \item \textbf{Người dùng:} mật khẩu băm scrypt; phiên 8 giờ, cookie \texttt{HttpOnly}, \texttt{SameSite=Strict}; tối đa 5 lần sai mỗi phút cho một địa chỉ; hai vai trò Admin/Viewer.
+    \item \textbf{Bí mật:} \texttt{scripts/start.py} sinh mật khẩu ngẫu nhiên vào \texttt{.env}; \texttt{.env}, \texttt{secrets.h}, chứng chỉ nằm trong \texttt{.gitignore}.
+    \item \textbf{Quyền riêng tư:} không camera; PIR chỉ cho tín hiệu chuyển động; CSDL không có dữ liệu định danh sinh viên (NFR-10).
+    \item \textbf{Giới hạn hiện tại:} dashboard dùng HTTP trong LAN riêng; đường thử Wokwi qua broker công cộng không được bảo vệ.
+\end{itemize}

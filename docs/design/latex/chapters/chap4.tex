@@ -1,0 +1,148 @@
+\chapter{Đặc tả bổ sung (yêu cầu phi chức năng)}
+
+Chương này đặc tả các yêu cầu phi chức năng -- ``hệ thống làm tốt đến mức nào'' \tl{Ch5 tr.22}. Mười hai yêu cầu NFR-01 đến NFR-12 giữ nguyên nội dung và cách kiểm chứng của đề cương \tl{Đề cương, Chương 3}, được sắp xếp lại theo các nhóm của một bản SRS. Nhóm bổ sung một số yêu cầu (mã USA, REL, PER, SUP, SEC) \dx{} và cột \textit{Cơ chế đáp ứng} chỉ ra thành phần thiết kế (\DSDD) chịu trách nhiệm cho từng yêu cầu -- vì ``một yêu cầu phi chức năng chốt ở Bước 1 có thể quyết định kiến trúc ở Bước 3'' \tl{Ch5 tr.26}.
+
+\section{Chức năng chung}
+
+\begin{longtable}{C{1.4cm} L{8.0cm} L{5.3cm}}
+\caption{Yêu cầu chức năng chung bổ sung}\\
+\toprule
+\hd{Mã} & \hd{Yêu cầu} & \hd{Cách kiểm chứng} \\
+\midrule
+\endhead
+FUN-01 \dx & Mọi dấu thời gian phải được gán \textbf{tại thiết bị} sau khi đồng bộ NTP, lưu ở UTC và hiển thị theo giờ Việt Nam (UTC+7) \tl{Ch5 tr.14, tr.60}. & Ngắt mạng 5 phút; kiểm tra bản ghi gửi bù mang đúng thời điểm đo, không mang thời điểm kết nối lại. \\
+\midrule
+FUN-02 \dx & Bảng dữ liệu đo chỉ ghi thêm; không có API sửa/xóa bản ghi đo. Dữ liệu lỗi được đánh dấu bằng cờ, không sửa giá trị gốc \tl{Ch5 tr.58}. & Kiểm tra danh sách API; thử cập nhật bản ghi đo qua API và xác nhận bị từ chối. \\
+\midrule
+FUN-03 \dx & Mỗi bản ghi đo là duy nhất theo cặp (định danh nút, dấu thời gian) \tl{Ch5 tr.13 -- lỗi bản ghi trùng}. & Gửi lại cùng một bản tin 10 lần; CSDL chỉ có 1 bản ghi. \\
+\bottomrule
+\end{longtable}
+
+\section{Tính khả dụng (Usability)}
+
+\begin{longtable}{C{1.4cm} L{8.0cm} L{5.3cm}}
+\caption{Yêu cầu về tính khả dụng}\\
+\toprule
+\hd{Mã} & \hd{Yêu cầu} & \hd{Cách kiểm chứng} \\
+\midrule
+\endhead
+USA-01 \dx & Màn hình chính hiển thị chế độ hiện tại, cảnh báo đang mở và Twin của 3 khu vực trên một màn hình 1366$\times$768 không cần cuộn \tl{Ch5 tr.14 -- thông tin quan trọng ở vị trí dễ nhìn}. & Mở dashboard trên màn hình 1366$\times$768. \\
+\midrule
+USA-02 \dx & Người không biết lập trình đổi chế độ hoặc ghi đè một thiết bị trong $\le$ 3 thao tác từ màn hình chính. & Cho một người ngoài nhóm thực hiện theo hướng dẫn sử dụng. \\
+\midrule
+USA-03 \dx & Mọi lệnh điều khiển hiển thị rõ trạng thái \textit{đang chờ}/\textit{thành công}/\textit{thất bại}; không hiển thị trạng thái thiết bị chưa được xác nhận \tl{Ch5 tr.25}. & Rút nguồn một nút rồi gửi lệnh; giao diện phải báo thất bại. \\
+\midrule
+USA-04 \dx & Màu trạng thái dùng kèm biểu tượng/nhãn chữ, không chỉ dựa vào màu. & Kiểm tra giao diện ở chế độ thang xám. \\
+\bottomrule
+\end{longtable}
+
+\section{Độ tin cậy (Reliability)}
+
+\begin{longtable}{C{1.4cm} L{5.6cm} L{3.8cm} L{3.9cm}}
+\caption{Yêu cầu về độ tin cậy}\\
+\toprule
+\hd{Mã} & \hd{Yêu cầu} & \hd{Cách kiểm chứng} & \hd{Cơ chế đáp ứng (\DSDDs)} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Mã} & \hd{Yêu cầu} & \hd{Cách kiểm chứng} & \hd{Cơ chế đáp ứng (DSDDs)} \\
+\midrule
+\endhead
+NFR-04 & Firmware phải có khả năng tự kết nối lại Wi-Fi và MQTT sau khi mất mạng. Khi kết nối được khôi phục, hệ thống phải tiếp tục hoạt động mà không cần khởi động lại thủ công. & Ngắt Wi-Fi trong 5 phút, bật lại và kiểm tra nút tự kết nối, tiếp tục gửi dữ liệu. & Vòng kết nối lại định kỳ; bộ đệm vòng cục bộ gửi bù. \\
+\midrule
+NFR-05 & Trong đợt vận hành thử liên tục 7 ngày, tỷ lệ bản tin tới được cơ sở dữ liệu phải đạt tối thiểu 99\%; hệ thống không cần yêu cầu khởi động lại thủ công trong điều kiện vận hành bình thường. & So sánh số bản tin thiết bị đã gửi với số bản ghi nhận được và ghi nhật ký các lần can thiệp. & Số thứ tự \texttt{seq} để đếm mất mát; bộ đệm gửi bù; dịch vụ tự khởi động lại. \\
+\midrule
+NFR-06 & Khi một nút không gửi dữ liệu trong vòng 30 giây, hệ thống phải chuyển trạng thái nút sang mất kết nối và không sử dụng dữ liệu cũ của nút đó cho quyết định điều khiển mới. & Tắt một ESP32 và đo thời gian từ bản tin cuối tới khi giao diện báo mất kết nối. & MQTT keep-alive (10--15 s) + LWT; bộ giám sát \texttt{last\_seen} trên backend. \\
+\midrule
+NFR-12 & Hệ thống phải tiếp tục cung cấp các chức năng còn lại khi một cảm biến đơn lẻ bị lỗi; dữ liệu lỗi phải được đánh dấu và không được sử dụng trực tiếp cho điều khiển tự động. & Ngắt hoặc làm sai lệch một cảm biến trong khi giữ các cảm biến khác hoạt động và kiểm tra hệ thống vẫn vận hành. & Cờ chất lượng theo giá trị (BR-09); luật ``hold last state'' (BR-04). \\
+\midrule
+REL-01 \dx & Thiết bị chạy liên tục tối thiểu 24 giờ không cần khởi động lại thủ công \tl{Ch5 tr.12}. & Chạy 24 h, ghi \texttt{uptime} và số lần reset trong bản tin trạng thái. & Không dùng \texttt{delay()} dài; bản tin \texttt{state} có \texttt{uptime} và lý do reset. \\
+\midrule
+REL-02 \dx & Khi edge server khởi động lại, hệ thống tự phục hồi trong $\le$ 2 phút, không mất cấu hình và lịch sử. & Tắt/bật máy chủ, đo thời gian tới khi dashboard có dữ liệu mới. & Volume Docker cho CSDL; phiên MQTT lưu trữ; nút tự kết nối lại. \\
+\midrule
+REL-03 \dx & Khi mất máy chủ, nút tự điều khiển theo chính sách đã nhận và nút nhấn vật lý vẫn điều khiển được đèn tại chỗ \tl{Ch5 tr.26}. & Dừng broker quá 60 s; kiểm tra đèn, quạt và bấm nút. & Chế độ dự phòng cục bộ trong firmware (mục~\xref{sec:fw}{``Firmware nút'' -- SDD}). \\
+\bottomrule
+\end{longtable}
+
+\section{Hiệu năng (Performance)}
+
+\begin{longtable}{C{1.4cm} L{5.6cm} L{3.8cm} L{3.9cm}}
+\caption{Yêu cầu về hiệu năng}\\
+\toprule
+\hd{Mã} & \hd{Yêu cầu} & \hd{Cách kiểm chứng} & \hd{Cơ chế đáp ứng (DSDDs)} \\
+\midrule
+\endhead
+NFR-01 & Dữ liệu cảm biến mới phải được phản ánh trên dashboard trong vòng không quá 5 giây kể từ khi nút thiết bị gửi bản tin, trong điều kiện Wi-Fi nội bộ hoạt động bình thường. & Ghi thời điểm gửi bản tin và thời điểm giao diện cập nhật, đo ít nhất 20 lần. & Đẩy qua WebSocket thay vì polling; ngân sách độ trễ ở Bảng~\ref{tab:latency}. \\
+\midrule
+NFR-02 & Lệnh điều khiển thủ công từ giao diện tới đèn hoặc quạt minh họa phải được thiết bị thực thi trong vòng không quá 3 giây. & Gửi tối thiểu 20 lệnh bật/tắt và đo độ trễ từ thao tác tới khi thiết bị thay đổi trạng thái. & REST $\rightarrow$ MQTT QoS 1 trong LAN; nút luôn đăng ký chủ đề lệnh. \\
+\midrule
+NFR-03 & Mỗi nút cảm biến phải gửi dữ liệu định kỳ với chu kỳ mặc định 10 giây; các cảnh báo quan trọng được gửi ngay khi phát hiện mà không chờ chu kỳ kế tiếp. & Theo dõi dấu thời gian của ít nhất 50 bản tin liên tiếp và tạo một sự kiện vượt ngưỡng. & Bộ định thời không chặn trong firmware; chủ đề \texttt{event} riêng. \\
+\midrule
+PER-01 \dx & Truy vấn biểu đồ 7 ngày của một khu vực trả kết quả trong $\le$ 2 s. & Nạp dữ liệu mẫu 30 ngày cho 3 khu vực; đo thời gian API. & Chỉ số theo khu vực và thời gian; tổng hợp bằng SQL. \\
+\bottomrule
+\end{longtable}
+
+\section{Khả năng hỗ trợ và mở rộng (Supportability)}
+
+\begin{longtable}{C{1.4cm} L{5.6cm} L{3.8cm} L{3.9cm}}
+\caption{Yêu cầu về khả năng hỗ trợ và mở rộng}\\
+\toprule
+\hd{Mã} & \hd{Yêu cầu} & \hd{Cách kiểm chứng} & \hd{Cơ chế đáp ứng (DSDDs)} \\
+\midrule
+\endhead
+NFR-07 & Dữ liệu cảm biến và lịch sử cảnh báo phải được lưu tối thiểu 30 ngày; truy vấn lịch sử phải hỗ trợ giới hạn khoảng thời gian để tránh tải toàn bộ dữ liệu cùng lúc. & Tạo dữ liệu mẫu theo nhiều ngày và kiểm tra truy vấn theo các khoảng thời gian khác nhau. & Giữ dữ liệu đo 90 ngày; API bắt buộc \texttt{from}/\texttt{to}, tối đa 30 ngày, phân trang. \\
+\midrule
+NFR-11 & Kiến trúc phải hỗ trợ tối thiểu 3 khu vực hoạt động đồng thời và cho phép thêm một nút mới bằng cấu hình định danh/topic mà không phải sửa firmware của các nút đang hoạt động. & Chạy đồng thời ba nút và bổ sung một nút thứ tư để kiểm tra khả năng nhận dữ liệu và hiển thị. & Chủ đề không chứa khu vực; bảng ánh xạ nút $\rightarrow$ khu vực trong CSDL (UC10); kiểm chứng bằng 2 nút thật + nút mô phỏng. \\
+\midrule
+SUP-01 \dx & Toàn hệ thống dựng lại được bằng một lệnh trên máy mới \tl{Ch5 tr.13}. & Một nhóm khác chạy theo README, không hỏi nhóm \tl{Ch5 tr.17}. & \texttt{python scripts/start.py} (Docker Compose). \\
+\midrule
+SUP-02 \dx & Thêm một chế độ mới hoặc một loại cảm biến mới chỉ cần thay đổi cấu hình/bảng chính sách và một mô-đun đọc cảm biến, không sửa lõi bộ luật. & Thêm thử chế độ ``Exam'' bằng cấu hình. & Bảng chính sách lưu CSDL; lược đồ bản tin có phiên bản \texttt{v}. Danh sách chế độ hiện còn cố định trong mã nguồn. \\
+\bottomrule
+\end{longtable}
+
+\section{Yêu cầu khác: an toàn thông tin, quyền riêng tư, an toàn điện}
+
+\begin{longtable}{C{1.4cm} L{5.6cm} L{3.8cm} L{3.9cm}}
+\caption{Yêu cầu an toàn thông tin và quyền riêng tư}\\
+\toprule
+\hd{Mã} & \hd{Yêu cầu} & \hd{Cách kiểm chứng} & \hd{Cơ chế đáp ứng (DSDDs)} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Mã} & \hd{Yêu cầu} & \hd{Cách kiểm chứng} & \hd{Cơ chế đáp ứng (DSDDs)} \\
+\midrule
+\endhead
+NFR-08 & Mọi chức năng cấu hình ngưỡng, đổi chế độ và điều khiển thủ công phải yêu cầu authentication (xác thực). Tài khoản thông thường chỉ được xem dữ liệu; tài khoản quản trị mới được thay đổi cấu hình và gửi lệnh. & Thử truy cập chức năng quản trị khi chưa đăng nhập, bằng tài khoản thường và bằng tài khoản quản trị. & Đăng nhập theo phiên + 2 vai trò (Admin/Viewer) ở mọi API ghi. \\
+\midrule
+NFR-09 & Mỗi thiết bị phải sử dụng định danh và thông tin xác thực riêng. Mật khẩu Wi-Fi, token và khóa truy cập không được lưu trực tiếp trong kho mã nguồn công khai. & Kiểm tra cấu hình thiết bị và rà soát kho mã nguồn trước khi bàn giao. & Tài khoản MQTT riêng từng nút + ACL; bí mật trong \texttt{secrets.h}/\texttt{.env}, \texttt{.gitignore} từ commit đầu \tl{Ch5 tr.74}. \\
+\midrule
+NFR-10 & Hệ thống không thu thập hình ảnh khuôn mặt hoặc thông tin định danh cá nhân của sinh viên. Dữ liệu occupancy chỉ biểu diễn số lượng hoặc trạng thái có/không có người. & Kiểm tra thiết kế phần cứng, cơ sở dữ liệu và giao diện không chứa trường dữ liệu định danh cá nhân. & Cảm biến PIR (không camera); trường \texttt{presence} kiểu boolean. \\
+\midrule
+SEC-01 \dx & Broker từ chối kết nối ẩn danh; kênh của thiết bị thật được mã hóa TLS (MQTT 8883). \textit{Nâng cao:} HTTPS cho dashboard \tl{Ch2-P5 tr.126--127}. & Kết nối broker không có tài khoản và xác nhận bị từ chối. & Mosquitto tắt ẩn danh, ACL, TLS với CA nội bộ. \\
+\midrule
+SEC-02 \dx & Mật khẩu người dùng lưu dạng băm; mọi thao tác quản trị ghi nhật ký. & Kiểm tra CSDL không có mật khẩu dạng rõ; kiểm tra bảng nhật ký. & Băm scrypt; bảng \texttt{audit\_log}. \\
+\midrule
+SAF-01 \dx & Không có tải điện lưới; cơ cấu chấp hành có nguồn riêng, không lấy từ chân nguồn của ESP32 \tl{Ch5 tr.25, tr.49}. & Kiểm tra sơ đồ đấu nối trước khi cấp nguồn. & Transistor S8050 + diode chống ngược cho quạt; quạt lấy nguồn 5 V từ USB. \\
+\bottomrule
+\end{longtable}
+
+\section{Ngân sách độ trễ cho NFR-01 và NFR-02}
+
+Để NFR-01 và NFR-02 kiểm chứng được và phân trách nhiệm cho từng thành viên, nhóm chia ngân sách độ trễ theo từng chặng \dx. Đây là \textbf{mục tiêu phân bổ}, không phải số đo theo từng chặng; số đo đã có nằm ở chương hiện trạng triển khai của báo cáo tổng hợp và SDD.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Ngân sách độ trễ mục tiêu}\label{tab:latency}
+\begin{tabular}{|L{5.6cm}|C{2.2cm}||L{4.2cm}|C{2.2cm}|}
+\hline
+\multicolumn{2}{|c||}{\hd{NFR-01: cảm biến $\rightarrow$ dashboard ($\le$ 5 s)}} & \multicolumn{2}{c|}{\hd{NFR-02: lệnh $\rightarrow$ thiết bị ($\le$ 3 s)}} \\
+\hline
+Nút đóng gói và publish & $\le$ 0,5 s & Giao diện $\rightarrow$ REST API & $\le$ 0,3 s \\
+Wi-Fi + broker $\rightarrow$ backend & $\le$ 1,0 s & Kiểm tra quyền, ghi nhật ký & $\le$ 0,2 s \\
+Kiểm tra, lưu CSDL, cập nhật Twin & $\le$ 1,0 s & Publish lệnh $\rightarrow$ nút (QoS 1) & $\le$ 1,0 s \\
+WebSocket $\rightarrow$ trình duyệt, vẽ lại & $\le$ 1,0 s & Nút thực thi (PWM/GPIO) & $\le$ 0,2 s \\
+Dự phòng & 1,5 s & Dự phòng & 1,3 s \\
+\hline
+\end{tabular}
+\end{table}

@@ -1,0 +1,30 @@
+\documentclass[a4paper,12pt]{report}
+\input{preamble}
+\renewcommand{\DocShort}{SRS -- Software Requirements Specification}
+\renewcommand{\DocTitle}{ĐẶC TẢ YÊU CẦU PHẦN MỀM}
+\renewcommand{\DocSubtitle}{SRS -- Software Requirements Specification}
+
+\begin{document}
+\pagenumbering{roman}
+
+\begingroup
+    \pagestyle{empty}
+    \include{titlepage_doc}
+\endgroup
+
+\begingroup
+    \pagestyle{empty}
+    \tableofcontents
+    \clearpage
+\endgroup
+
+\pagestyle{fancy}
+\pagenumbering{arabic}
+
+\include{chapters/chap1}
+\include{chapters/chap2}
+\include{chapters/chap3}
+\include{chapters/chap4}
+\include{chapters/app_trace}
+
+\end{document}

@@ -1,0 +1,235 @@
+\chapter{Mô tả tổng quan}
+
+\section{Khảo sát}
+
+\subsection{Bối cảnh và vấn đề}
+
+Trong lớp học truyền thống, đèn và quạt thường được điều khiển thủ công theo toàn phòng, trong khi mức sử dụng thực tế thay đổi theo thời điểm và theo khu vực, dẫn tới thiết bị vẫn hoạt động khi khu vực không có người. Nhiệt độ, độ ẩm, CO$_2$ và độ rọi không được theo dõi liên tục, nên việc thông gió hay chiếu sáng dựa vào cảm nhận của người sử dụng. Một lớp học có nhiều ngữ cảnh khác nhau (giảng bài, thuyết trình, làm việc nhóm, phòng trống) mà một cấu hình điều khiển cố định không đáp ứng hợp lý \tl{Đề cương, mục 1.1}.
+
+Phân tích của nhóm \dx: các vấn đề có chung một nguyên nhân là \textbf{không có thông tin trạng thái phòng học tại chỗ, theo khu vực và theo thời gian thực}. Vì vậy giải pháp là xây dựng một mô hình trạng thái (Digital Twin) làm nguồn dữ liệu duy nhất; mọi chức năng điều khiển, cảnh báo, thống kê đều đọc từ mô hình đó.
+
+\begin{longtable}{C{0.8cm} L{3.3cm} L{5.0cm} L{5.4cm}}
+\caption{Vấn đề thực tế và hướng giải quyết}\\
+\toprule
+\hd{STT} & \hd{Vấn đề} & \hd{Hệ quả} & \hd{Hướng giải quyết của ClassTwin} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{STT} & \hd{Vấn đề} & \hd{Hệ quả} & \hd{Hướng giải quyết của ClassTwin} \\
+\midrule
+\endhead
+1 & Điều khiển thủ công theo toàn phòng & Khu vực trống vẫn bật đèn/quạt; lãng phí năng lượng & Occupancy theo khu vực; điều khiển theo khu vực (FR-05); phát hiện lãng phí (FR-09) \\
+2 & Không giám sát môi trường liên tục & CO$_2$ tích tụ khi đông người mà không ai biết & Đo liên tục; cảnh báo ngưỡng (FR-07); cảnh báo sớm theo xu hướng (FR-08) \\
+3 & Cấu hình cố định cho mọi ngữ cảnh & Thuyết trình cần giảm sáng gần màn chiếu; làm nhóm cần đủ sáng ở bàn & Chế độ theo ngữ cảnh (FR-04) với bảng chính sách theo khu vực \\
+4 & Cảm biến hỏng không được phát hiện & Điều khiển sai dựa trên dữ liệu sai & Đánh giá chất lượng dữ liệu, loại dữ liệu lỗi khỏi điều khiển (FR-10, NFR-12) \\
+\bottomrule
+\end{longtable}
+
+\subsection{Mục tiêu và chỉ số đánh giá}
+
+Sáu mục tiêu của hệ thống \tl{Đề cương, mục 1.2} được gắn với chỉ số đo được trong đợt vận hành thử 7 ngày, theo yêu cầu ``mỗi yêu cầu phải kiểm chứng được'' \tl{Ch5 tr.8} \dx:
+
+\begin{longtable}{C{0.8cm} L{5.4cm} L{8.3cm}}
+\caption{Mục tiêu và chỉ số đánh giá}\\
+\toprule
+\hd{MT} & \hd{Mục tiêu} & \hd{Chỉ số / mức mục tiêu} \\
+\midrule
+\endhead
+1 & Thu thập, cập nhật thời gian thực & Độ trễ cảm biến $\rightarrow$ dashboard $\le$ 5 s (NFR-01); tỷ lệ bản tin đến đích $\ge$ 99\% (NFR-05) \\
+2 & Digital Twin theo khu vực & 100\% kịch bản thay đổi vật lý phản ánh đúng khu vực (FR-03) \\
+3 & Điều khiển theo occupancy và ngữ cảnh & 100\% ô trong Bảng chính sách (BR-03) cho ra lệnh đúng \\
+4 & Cảnh báo sớm CO$_2$ & Cảnh báo dự báo xuất hiện trước khi vượt ngưỡng thực tế (FR-08) \\
+5 & Phát hiện lãng phí, thống kê & 100\% sự kiện ``trống + thiết bị bật'' quá ân hạn được ghi nhận (FR-09) \\
+6 & Phát hiện lỗi cảm biến/thiết bị & 0 lệnh tự động sinh ra từ dữ liệu bị đánh dấu lỗi (FR-10, NFR-12) \\
+\bottomrule
+\end{longtable}
+
+\subsection{Tác nhân}
+
+Người dùng trực tiếp là giảng viên hoặc người quản lý lớp học; sinh viên là đối tượng hưởng lợi gián tiếp \tl{Đề cương, mục 1.3}. Để hiện thực NFR-08, nhóm tách thành các tác nhân sau \dx:
+
+\begin{longtable}{C{0.8cm} L{2.8cm} L{11.1cm}}
+\caption{Tác nhân của ClassTwin}\\
+\toprule
+\hd{STT} & \hd{Tác nhân} & \hd{Mô tả} \\
+\midrule
+\endhead
+1 & Admin & Giảng viên phụ trách/người quản lý phòng học. Xem Digital Twin, chọn chế độ, ghi đè thủ công, cấu hình ngưỡng và chính sách, xác nhận cảnh báo, tra cứu nhật ký, đăng ký nút mới. Phải đăng nhập. Không cần biết lập trình. \\
+2 & Viewer & Người dùng chỉ xem: Digital Twin, biểu đồ, lịch sử cảnh báo. Phải đăng nhập. \\
+3 & Nút cảm biến & Thiết bị ESP32 tại một khu vực: gửi telemetry, sự kiện, trạng thái; nhận và thực thi lệnh. Có định danh và thông tin xác thực riêng; chỉ được gửi dữ liệu của chính nó (NFR-09). \\
+4 & Bộ định thời & Tác nhân nội bộ kích hoạt các kiểm tra định kỳ: mất kết nối, lãng phí năng lượng, dự báo CO$_2$, hết hạn override. \\
+\bottomrule
+\end{longtable}
+
+Sinh viên không là tác nhân của hệ thống: không tương tác và không bị thu thập dữ liệu định danh (NFR-10). Ranh giới hệ thống gồm firmware các nút, edge server và dashboard; router Wi-Fi và trình duyệt là thành phần bên ngoài.
+
+\section{Yêu cầu tổng quan}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  uc/.style={ellipse, draw=hustblue, fill=lA, minimum width=6.1cm, minimum height=0.72cm, font=\scriptsize, align=center, inner sep=1pt},
+  actor/.style={font=\scriptsize\bfseries, align=center},
+  ln/.style={draw, gray!70!black}]
+\newcommand{\stick}[2]{%
+  \begin{scope}[shift={#1}]
+  \draw (0,0.55) circle (0.13); \draw (0,0.42)--(0,0.05); \draw (-0.22,0.3)--(0.22,0.3);
+  \draw (0,0.05)--(-0.15,-0.22); \draw (0,0.05)--(0.15,-0.22);
+  \node[actor, below] at (0,-0.22) {#2};
+  \end{scope}}
+\draw[rounded corners, thick, hustblue] (-3.5,-5.6) rectangle (3.5,4.0);
+\node[font=\small\bfseries, hustblue] at (0,3.7) {Hệ thống ClassTwin};
+\node[uc] (u11) at (0,3.1) {UC11 Đăng nhập};
+\node[uc] (u2) at (0,2.25) {UC02 Xem Digital Twin};
+\node[uc] (u7) at (0,1.45) {UC07 Xem lịch sử \& biểu đồ};
+\node[uc] (u3) at (0,0.65) {UC03 Chọn chế độ hoạt động};
+\node[uc] (u5) at (0,-0.15) {UC05 Ghi đè thủ công};
+\node[uc] (u9) at (0,-0.95) {UC09 Cấu hình ngưỡng \& chính sách};
+\node[uc] (u8) at (0,-1.75) {UC08 Tra cứu nhật ký};
+\node[uc] (u10) at (0,-2.55) {UC10 Đăng ký nút mới};
+\node[uc] (u6) at (0,-3.35) {UC06 Phát \& xử lý cảnh báo};
+\node[uc] (u4) at (0,-4.15) {UC04 Tự động điều khiển};
+\node[uc] (u1) at (0,-4.95) {UC01 Gửi dữ liệu đo};
+\stick{(-6.4,1.6)}{Viewer}
+\stick{(-6.4,-1.2)}{Admin}
+\stick{(6.4,-3.0)}{Nút cảm biến}
+\stick{(6.4,-5.0)}{Bộ định thời}
+\begin{scope}[on background layer]
+\foreach \u in {u11,u2,u7} \draw[ln] (-6.15,1.75) -- (\u.west);
+\foreach \u in {u11,u2,u7,u3,u5,u9,u8,u10,u6} \draw[ln] (-6.15,-1.05) -- (\u.west);
+\foreach \u in {u1,u5,u4} \draw[ln] (6.15,-2.85) -- (\u.east);
+\foreach \u in {u4,u6} \draw[ln] (6.15,-4.85) -- (\u.east);
+\end{scope}
+\draw[-{Stealth}, dashed] (u3.east) to[out=0,in=0,looseness=0.9] node[font=\tiny, right, pos=0.3]{\guillemotleft include\guillemotright} (u4.east);
+\draw[-{Stealth}, dashed] (u5.east) to[out=10,in=-10,looseness=1.3] node[font=\tiny, right]{\guillemotleft extend\guillemotright} (u2.east);
+\end{tikzpicture}
+\caption{Sơ đồ use case tổng quan của ClassTwin \dx}
+\label{fig:uc}
+\end{figure}
+
+\begin{longtable}{C{1.2cm} L{3.4cm} L{2.6cm} L{6.5cm}}
+\caption{Danh sách use case tổng quan}\\
+\toprule
+\hd{Mã} & \hd{Use case} & \hd{Tác nhân chính} & \hd{Mô tả} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Mã} & \hd{Use case} & \hd{Tác nhân chính} & \hd{Mô tả} \\
+\midrule
+\endhead
+UC01 & Gửi dữ liệu đo & Nút cảm biến & Nút đo và gửi telemetry theo chu kỳ, gửi ngay sự kiện khẩn; hệ thống kiểm tra, gán cờ chất lượng, lưu và cập nhật Twin. (FR-01, FR-02) \\
+UC02 & Xem Digital Twin & Admin, Viewer & Hiển thị sơ đồ phòng theo khu vực: thông số, occupancy, thiết bị, tình trạng nút, cảnh báo đang mở; cập nhật thời gian thực. (FR-03) \\
+UC03 & Chọn chế độ hoạt động & Admin & Đổi chế độ của phòng; hệ thống áp dụng chính sách tương ứng ngay lập tức. (FR-04) \\
+UC04 & Tự động điều khiển & Bộ định thời, Nút cảm biến & Đánh giá luật khi Twin thay đổi hoặc theo chu kỳ, sinh lệnh bật/tắt đèn, quạt và xác nhận kết quả. (FR-05) \\
+UC05 & Ghi đè thủ công & Admin & Bật/tắt/đặt mức thiết bị hoặc tạm dừng tự động trong thời hạn. (FR-06) \\
+UC06 & Phát \& xử lý cảnh báo & Bộ định thời, Admin & Phát hiện vượt ngưỡng, dự báo CO$_2$, lãng phí, lỗi, mất kết nối; Admin xác nhận. (FR-07--FR-10) \\
+UC07 & Xem lịch sử \& biểu đồ & Admin, Viewer & Xem dữ liệu theo khoảng thời gian dạng biểu đồ. (FR-11) \\
+UC08 & Tra cứu nhật ký & Admin & Tra cứu cảnh báo và lệnh điều khiển theo thời gian, khu vực, loại, nguồn. (FR-12) \\
+UC09 & Cấu hình ngưỡng \& chính sách & Admin & Sửa ngưỡng cảnh báo, bảng chính sách chế độ, hệ số hiệu chuẩn ánh sáng, thông số phòng. (FR-07, NFR-08) \\
+UC10 & Đăng ký nút mới & Admin & Khai báo định danh, khu vực cho nút mới và cấp thông tin xác thực qua cấu hình máy chủ, không sửa firmware các nút cũ. (NFR-09, NFR-11) \\
+UC11 & Đăng nhập & Admin, Viewer & Xác thực trước khi dùng mọi chức năng. (NFR-08) \\
+\bottomrule
+\end{longtable}
+
+Quan hệ chính giữa các use case:
+\begin{itemize}[leftmargin=1.5em]
+    \item UC03 \guillemotleft include\guillemotright{} UC04: đổi chế độ luôn kích hoạt một lượt đánh giá luật ngay, không chờ chu kỳ.
+    \item UC05 \guillemotleft extend\guillemotright{} UC02: Admin thực hiện ghi đè từ màn hình Digital Twin.
+    \item UC01 là nguồn kích hoạt dữ liệu cho UC04 và UC06 (mỗi bản tin mới làm Twin thay đổi); UC04 và UC06 cũng được Bộ định thời kích hoạt định kỳ để xử lý các điều kiện phụ thuộc thời gian (ân hạn, mất kết nối).
+    \item UC11 là tiền điều kiện của mọi use case của Admin và Viewer, không vẽ \guillemotleft include\guillemotright{} vào từng use case.
+\end{itemize}
+
+\section{Quy trình nghiệp vụ}
+
+Các quy trình nghiệp vụ của ClassTwin gồm: Giám sát môi trường, Điều khiển theo ngữ cảnh, Chẩn đoán và năng lượng, Quản trị hệ thống. Các quy trình liên quan qua Digital Twin nhưng không cần chạy thành một luồng liên tiếp.
+
+\begin{longtable}{L{3.3cm} L{2.6cm} L{8.8cm}}
+\caption{Độ bao phủ của mô hình use case}\\
+\toprule
+\hd{Quy trình} & \hd{Use case} & \hd{Kết quả nghiệp vụ} \\
+\midrule
+\endhead
+Giám sát môi trường & UC01, UC02, UC07 & Dữ liệu môi trường và occupancy của mọi khu vực được lưu, phản ánh lên Twin và tra cứu được theo thời gian. \\
+Điều khiển theo ngữ cảnh & UC03, UC04, UC05 & Đèn/quạt ở trạng thái đúng theo chế độ, occupancy, môi trường hoặc lệnh thủ công; mọi lệnh có xác nhận và nhật ký. \\
+Chẩn đoán \& năng lượng & UC06, UC08 & Vượt ngưỡng, xu hướng CO$_2$ xấu, lãng phí và lỗi được phát hiện, cảnh báo và ghi nhận; dữ liệu lỗi không vào điều khiển. \\
+Quản trị hệ thống & UC09, UC10, UC11 & Người dùng được xác thực, phân quyền; ngưỡng, chính sách và danh mục nút được quản lý. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Quy trình giám sát môi trường}
+Mỗi nút đo theo chu kỳ mặc định 10 s (NFR-03), gắn dấu thời gian đã đồng bộ NTP và số thứ tự, gửi lên broker. Hệ thống kiểm tra định dạng, gán cờ chất lượng, lưu bản ghi và cập nhật phần \textit{reported} của Twin; dashboard nhận cập nhật đẩy qua WebSocket. Khi mất mạng, nút lưu đệm cục bộ và gửi bù sau khi kết nối lại, giữ nguyên dấu thời gian đo \tl{Ch5 tr.12, tr.60}.
+
+\subsection{Quy trình điều khiển theo ngữ cảnh}
+Hình~\ref{fig:act-control} mô tả luồng hoạt động mỗi lượt đánh giá điều khiển của một thiết bị. Thứ tự ưu tiên: override còn hiệu lực $>$ an toàn/lỗi $>$ chính sách chế độ $>$ mặc định (BR-04).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.42cm,
+  st/.style={rectangle, rounded corners, draw, fill=lA, font=\scriptsize, align=center, minimum width=3.6cm, minimum height=0.6cm},
+  dc/.style={diamond, aspect=2.6, draw, fill=lC, font=\scriptsize, align=center, inner sep=1pt},
+  term/.style={circle, fill=black, minimum size=0.25cm, inner sep=0},
+  ar/.style={-{Stealth[length=1.6mm]}}, lb/.style={font=\tiny}]
+\node[term] (s) {};
+\node[st, below=of s] (a1) {Twin thay đổi / chu kỳ định thời\\ / đổi chế độ};
+\node[dc, below=of a1] (d1) {Override còn\\hiệu lực?};
+\node[dc, below=of d1] (d2) {Dữ liệu đầu vào\\\texttt{good} và nút online?};
+\node[st, below=of d2] (a3) {Tính trạng thái mong muốn\\theo chính sách chế độ + occupancy + T/độ sáng};
+\node[dc, below=of a3] (d3) {desired $\ne$\\reported?};
+\node[st, below=of d3] (a4) {Gửi lệnh (QoS 1) kèm \texttt{cmd\_id}};
+\node[dc, below=of a4] (d4) {Ack trong 3 s?};
+\node[st, below=of d4] (a5) {Cập nhật Twin, ghi nhật ký lệnh};
+\node[term, below=of a5] (e) {};
+\node[st, right=1.6cm of d1] (b1) {Giữ trạng thái override};
+\node[st, right=1.6cm of d2] (b2) {Giữ nguyên trạng thái\\(hold last state), đánh dấu lỗi};
+\node[st, right=1.6cm of d4] (b4) {Cảnh báo \texttt{actuator\_fault}};
+\draw[ar] (s)--(a1); \draw[ar] (a1)--(d1);
+\draw[ar] (d1)--node[lb,left]{không}(d2); \draw[ar] (d1)--node[lb,above]{có}(b1);
+\draw[ar] (d2)--node[lb,left]{có}(a3); \draw[ar] (d2)--node[lb,above]{không}(b2);
+\draw[ar] (a3)--(d3); \draw[ar] (d3)--node[lb,left]{có}(a4);
+\draw[ar] (d3.west) -- ++(-1.0,0) |- node[lb,pos=0.2,left]{không} (a5.west);
+\draw[ar] (a4)--(d4); \draw[ar] (d4)--node[lb,left]{có}(a5); \draw[ar] (d4)--node[lb,above]{không}(b4);
+\draw[ar] (a5)--(e);
+\draw[ar] (b1.east) -- ++(0.4,0) |- (a5.east);
+\draw[ar] (b2.east) -- ++(0.3,0) |- (a5.east);
+\draw[ar] (b4) |- (a5.east);
+\end{tikzpicture}
+\caption{Sơ đồ hoạt động: một lượt đánh giá điều khiển cho một thiết bị \dx}
+\label{fig:act-control}
+\end{figure}
+
+\subsection{Quy trình chẩn đoán và năng lượng}
+Bộ định thời định kỳ kiểm tra: nút không gửi bản tin quá 30 s (NFR-06), khu vực trống nhưng thiết bị bật quá ân hạn (FR-09), xu hướng CO$_2$ (FR-08). Mỗi phát hiện mở một cảnh báo có vòng đời \texttt{open} $\rightarrow$ \texttt{acknowledged} $\rightarrow$ \texttt{closed}; sự kiện lãng phí được lưu để thống kê. Admin xác nhận cảnh báo và tra cứu lại trong nhật ký.
+
+\subsection{Quy trình quản trị hệ thống}
+Admin đăng nhập, cấu hình ngưỡng/chính sách; mọi thay đổi cấu hình được ghi nhật ký kiểm toán. Khi thêm nút mới, Admin khai báo định danh và khu vực, người vận hành thêm mật khẩu của nút vào \texttt{.env} để broker cấp tài khoản, rồi cấu hình nút bằng tệp bí mật không đưa vào kho mã.
+
+\section{Môi trường vận hành}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Hiện trường:} một phòng học (prototype trên mô hình/bàn thí nghiệm), trong nhà, có điện lưới; dự kiến 2 nút thật tại 2 khu vực (khu vực thứ ba dùng nút mô phỏng), cấp nguồn 5 V qua cổng USB-C.
+    \item \textbf{Mạng:} Wi-Fi 2.4 GHz nội bộ do nhóm tự cấp (router riêng, WPA2-PSK) \dx{} -- tránh Wi-Fi của trường dùng cổng đăng nhập/WPA2-Enterprise mà ESP32 khó kết nối ổn định (rủi ro R-04).
+    \item \textbf{Edge server:} laptop của nhóm (hoặc máy tính nhúng nếu có) chạy Docker Compose; dashboard truy cập bằng trình duyệt trong cùng LAN.
+    \item \textbf{Trình duyệt:} Chrome, Edge, Firefox bản hiện hành; màn hình máy tính và máy tính bảng.
+\end{itemize}
+
+\section{Ràng buộc thiết kế và triển khai}
+\begin{enumerate}[leftmargin=1.5em,label=CON-\arabic*.]
+    \item Dùng ESP32, Wi-Fi và MQTT cho chặng thiết bị -- máy chủ \tl{Đề cương, mục 1.4; FR-02}.
+    \item Không dùng camera, không nhận dạng khuôn mặt; occupancy chỉ là có/không có người \tl{Đề cương, mục 1.4; NFR-10}.
+    \item Cơ cấu chấp hành chỉ là tải DC điện áp thấp (LED, quạt 5 V); không đấu nối điện lưới 220 V \dx{} -- an toàn điện \tl{Ch5 tr.25}.
+    \item Hệ thống dựng lại được bằng một lệnh \tl{Ch5 tr.13}.
+    \item Không lưu bí mật (mật khẩu Wi-Fi, token, khóa) trong kho mã \tl{Ch5 tr.12, tr.74; NFR-09}.
+    \item Không phụ thuộc dịch vụ đám mây trả phí hoặc cần thẻ thanh toán quốc tế \tl{Ch5 tr.11}.
+    \item Nhóm 4 người, một học kỳ; \textbf{ngân sách phần cứng tối đa 1.000.000 đồng} do nhóm tự túc.
+\end{enumerate}
+
+\section{Giả định và phụ thuộc}
+\begin{enumerate}[leftmargin=1.5em,label=AS-\arabic*.]
+    \item Mỗi khu vực có ổ điện cấp nguồn 5 V cho nút (không chạy pin) \dx.
+    \item CO$_2$ trong phòng học kín chủ yếu do con người thải ra; cảnh báo CO$_2$ là chỉ báo nhu cầu thông gió, \textbf{không} phải quan trắc đạt chuẩn \dx. CO$_2$ được đo bằng một cảm biến NDIR và dùng cho cả phòng.
+    \item Đèn LED và quạt mini \textit{đại diện} cho tải thật; kết luận về năng lượng được ngoại suy bằng công suất danh định giả định (\DBOM), cần khảo sát phòng học thật.
+    \item Đồng hồ thiết bị đồng bộ NTP (máy chủ NTP trong LAN hoặc công cộng) \dx.
+    \item Linh kiện mua được trong nước trong 1--2 tuần \tl{Ch5 tr.18 -- cảnh báo thời gian giao hàng 2--3 tuần}.
+\end{enumerate}
+
+\section{Ngoài phạm vi}
+Nhận dạng khuôn mặt, điểm danh, đánh giá mức tập trung; điều khiển HVAC hoặc tải điện lưới; ứng dụng di động bản địa (dashboard web responsive thay thế); triển khai nhiều phòng/tòa nhà; tích hợp thời khóa biểu -- ghi nhận là hướng phát triển \tl{Đề cương, mục 1.4}.

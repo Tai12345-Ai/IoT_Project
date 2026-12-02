@@ -1,0 +1,167 @@
+\chapter{Tổ chức thực hiện: phân công, kế hoạch, kho mã nguồn và rủi ro}
+
+\textit{Chương này trình bày phân công và kế hoạch. Hiện trạng triển khai tại ngày 02/12/2026 được trình bày ở chương hiện trạng triển khai của báo cáo tổng hợp và SDD.}
+
+\section{Phân công theo lớp kiến trúc}
+
+Phân công theo lớp kiến trúc, mỗi vai trò có sản phẩm chịu trách nhiệm cụ thể \tl{Ch5 tr.72--73}. Vai trò điều phối và tích hợp không giao cho người ``không biết làm gì khác'' vì đây là vai trò quyết định nhất \tl{Ch5 tr.73}. Mỗi người có một \textit{người hỗ trợ} để tránh phụ thuộc một cá nhân và để ai cũng trả lời được câu hỏi phản biện về phần khác \dx.
+
+\begin{longtable}{L{2.7cm} L{2.6cm} L{4.6cm} L{3.4cm} L{1.4cm}}
+\caption{Phân công vai trò (đề xuất -- nhóm có thể điều chỉnh) \dx}\label{tab:roles}\\
+\toprule
+\hd{Thành viên} & \hd{Vai trò} & \hd{Phạm vi phụ trách} & \hd{Sản phẩm chịu trách nhiệm} & \hd{Hỗ trợ} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Thành viên} & \hd{Vai trò} & \hd{Phạm vi phụ trách} & \hd{Sản phẩm chịu trách nhiệm} & \hd{Hỗ trợ} \\
+\midrule
+\endhead
+Ngô Vũ Minh & Trưởng nhóm -- điều phối \& tích hợp & Tiến độ, tích hợp hai tuần/lần, đặc tả yêu cầu, bộ luật ngữ cảnh (đặc tả BR), kế hoạch \& kịch bản kiểm thử, an toàn thông tin, báo cáo & Tài liệu này; kế hoạch kiểm thử; hồ sơ an toàn; hồ sơ bàn giao; sổ rủi ro & Nam \\
+\midrule
+Vũ Tuấn Minh & Phụ trách thiết bị & Phần cứng, đấu nối, firmware, đệm offline, dự phòng cục bộ, hiệu chuẩn cảm biến & BOM; sơ đồ đấu nối \& bảng chân; mã firmware; nhật ký hiệu chuẩn & Ngô Vũ Minh \\
+\midrule
+Trần Hoài Nam & Phụ trách backend & Broker (tài khoản, ACL), ingest, Twin service, rule engine, analytics, CSDL, REST/WS, bộ mô phỏng nút & Lược đồ CSDL; OpenAPI + Postman; kiểm thử tự động API; Docker Compose & Vũ Tuấn Minh \\
+\midrule
+Đỗ Văn Tài & Phụ trách giao diện & Dashboard, Twin 2D, biểu đồ, điều khiển có xác nhận, cảnh báo, cấu hình; kịch bản demo & Giao diện; ảnh chụp màn hình; kịch bản demo; video dự phòng; hướng dẫn sử dụng & Trần Hoài Nam \\
+\bottomrule
+\end{longtable}
+
+\textbf{Hợp đồng giao diện giữa các vai trò} (chốt ở tuần 4, mọi thay đổi qua pull request có người liên quan duyệt) \dx:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Thiết bị $\leftrightarrow$ Backend:} đặc tả MQTT (\tref{tab:topics}{bảng chủ đề MQTT trong SDD}, lược đồ JSON có phiên bản) -- chủ trì: Vũ Tuấn Minh + Trần Hoài Nam.
+    \item \textbf{Backend $\leftrightarrow$ Giao diện:} OpenAPI + danh mục sự kiện WebSocket (\tref{tab:api}{bảng điểm cuối API trong SDD}) -- chủ trì: Trần Hoài Nam + Đỗ Văn Tài.
+    \item \textbf{Bộ luật:} BR-01 đến BR-09 kèm ca kiểm thử dạng bảng (đầu vào $\rightarrow$ lệnh mong đợi) -- chủ trì: Ngô Vũ Minh.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Ma trận RACI cho các sản phẩm chính (R: thực hiện, A: chịu trách nhiệm cuối, C: tham vấn, I: được thông báo) \dx}
+\begin{tabular}{|L{6.0cm}|C{1.9cm}|C{1.9cm}|C{1.9cm}|C{1.9cm}|}
+\hline
+\hd{Sản phẩm} & \hd{N.V.Minh} & \hd{V.T.Minh} & \hd{T.H.Nam} & \hd{Đ.V.Tài} \\
+\hline
+Đặc tả yêu cầu, quy tắc nghiệp vụ & A/R & C & C & C \\
+Sơ đồ kiến trúc 4 lớp & A & R & R & R \\
+BOM, bảng chân, firmware & C & A/R & C & I \\
+Đặc tả MQTT & C & R & A/R & I \\
+Lược đồ CSDL, API, broker & C & I & A/R & C \\
+Dashboard, Twin view & C & I & C & A/R \\
+Kế hoạch \& kết quả kiểm thử & A/R & R & R & R \\
+Hồ sơ an toàn thông tin & A/R & C & R & C \\
+Báo cáo, slide, video demo & A & R & R & R \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Kế hoạch công việc}
+
+Kế hoạch bám khung tiến độ tham khảo 15 tuần \tl{Ch5 tr.18--19} và ba nguyên tắc: ưu tiên một luồng dữ liệu thông suốt sớm nhất; tích hợp liên tục; dành trọn một tuần vận hành thử \tl{Ch5 tr.20}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=0.85cm, y=0.55cm]
+\foreach \w in {2,...,15} { \node[font=\tiny] at (\w+0.5, 0.6) {T\w}; \draw[gray!30] (\w,0.3) -- (\w,-12.4); }
+\draw[gray!30] (16,0.3) -- (16,-12.4);
+\newcommand{\task}[5]{\node[font=\scriptsize, anchor=east] at (1.9,-#1) {#2};
+  \fill[#5, rounded corners=1pt] (#3,-#1-0.32) rectangle (#4+1,-#1+0.32);}
+\task{0}{Bước 1: yêu cầu, đề cương}{2}{3}{hustblue!70}
+\task{1}{Bước 2: BOM, khảo giá, đặt linh kiện}{3}{3}{hustblue!70}
+\task{2}{Bước 3--4: kiến trúc, công nghệ (Checkpoint 1)}{3}{4}{hustblue!70}
+\task{3}{Repo, Docker Compose, môi trường}{3}{4}{gray!60}
+\task{4}{Bộ mô phỏng nút + đặc tả MQTT/OpenAPI}{4}{5}{gray!60}
+\task{5}{Firmware: 1 nút, 1 cảm biến $\rightarrow$ MQTT}{5}{7}{green!50!black}
+\task{6}{Backend: ingest, CSDL, Twin, REST/WS}{5}{9}{orange!80!black}
+\task{7}{Giao diện: Twin view, biểu đồ}{6}{10}{purple!60}
+\task{8}{Đủ 2 nút thật + nút mô phỏng, cơ cấu chấp hành}{8}{10}{green!50!black}
+\task{9}{Bộ luật, override, cảnh báo, FR-08--10}{9}{11}{orange!80!black}
+\task{10}{Kiểm thử 3 mức + 4 kịch bản bất lợi}{12}{12}{red!70!black}
+\task{11}{Vận hành thử 7 ngày}{13}{13}{red!70!black}
+\task{12}{Báo cáo, bàn giao, video; bảo vệ}{14}{15}{hustblue!70}
+\foreach \w/\m in {7/M1,8/M2,12/M3,15/M4} { \node[font=\tiny\bfseries, red!70!black] at (\w+0.5,-12.9) {$\blacktriangle$\m}; }
+\end{tikzpicture}}
+\caption{Kế hoạch công việc theo tuần (T2--T15) và các mốc M1--M4 \dx}
+\label{fig:gantt}
+\end{figure}
+
+\begin{longtable}{C{1.0cm} C{1.4cm} L{6.6cm} L{5.7cm}}
+\caption{Các mốc và tiêu chí đạt}\\
+\toprule
+\hd{Mốc} & \hd{Tuần} & \hd{Sản phẩm phải có} & \hd{Tiêu chí đạt} \\
+\midrule
+\endhead
+M1 & 7 & \textbf{Một luồng dữ liệu thông suốt}: 1 nút thật $\rightarrow$ MQTT $\rightarrow$ CSDL $\rightarrow$ biểu đồ & Dữ liệu thật hiện trên dashboard; chạy lại được bằng Docker Compose \tl{Ch5 tr.18 -- mốc quan trọng nhất} \\
+M2 & 8 & Báo cáo tiến độ giữa kỳ, demo luồng dữ liệu (Bài tập 5.2) & Quyết định giữ hay thu hẹp phạm vi \tl{Ch5 tr.83} \\
+M3 & 12 & Đủ chức năng M/S; kế hoạch \& kết quả kiểm thử; tự chấm rubric & Mọi FR mức M đạt tiêu chí kiểm chứng \tl{Ch5 tr.19} \\
+M4 & 15 & Vận hành thử 7 ngày, hồ sơ bàn giao 6 phần, video dự phòng, bảo vệ & Ba chỉ tiêu độ tin cậy được báo cáo \tl{Ch5 tr.17} \\
+\bottomrule
+\end{longtable}
+
+\textbf{Kế hoạch thu hẹp phạm vi nếu chậm ở M2} \dx: (1) bỏ FR-08 (giữ cảnh báo ngưỡng); (2) giảm còn 2 chế độ (Lecture, Empty) rồi bổ sung sau; (3) giảm còn 2 khu vực thật + 1 khu vực mô phỏng. Không cắt kiểm thử và vận hành thử -- hai tiêu chí bị mất điểm nhiều nhất ở các khóa trước \tl{Ch5 tr.5}.
+
+\textbf{Nhịp làm việc} \tl{Ch5 tr.75}: họp tuần 30 phút với ba câu hỏi (đã làm gì, sẽ làm gì, \textit{đang vướng ở đâu}); buổi tích hợp toàn hệ thống hai tuần/lần; biên bản họp và báo cáo tiến độ hai tuần/lần lưu trong \texttt{docs/}.
+
+\section{Kho mã nguồn}
+
+\textbf{Kho:} \url{https://github.com/Tai12345-Ai/IoT_Project}.
+
+\begin{Verbatim}[fontsize=\footnotesize, frame=single]
+|-- backend/             # Core FastAPI: app/{domain,api}, tests/
+|-- web/                 # dashboard HTML/JS + Chart.js
+|-- simulator/           # node gia lap
+|-- firmware/            # PlatformIO + Wokwi (diagram.json, wokwi.toml)
+|-- infra/               # Mosquitto (TLS, ACL), NTP
+|-- scripts/             # start.py, wokwi.py (build, bridge)
+|-- tests/               # kiem thu tich hop va kich ban su co
+|-- docs/                # tai lieu, linh kien, nhat ky loi, khao sat
+|-- docker-compose.yml
+|-- .env.example
+`-- README.md
+\end{Verbatim}
+
+\textbf{Quy trình đề xuất} \tl{Ch5 tr.74}: nhánh \texttt{main} luôn chạy được; thay đổi qua nhánh tính năng và pull request có thành viên khác duyệt; không đưa bí mật lên kho -- nếu lỡ đưa lên thì coi như đã lộ và thay ngay. Nếu còn thời gian, thêm CI chạy kiểm thử backend \dx.
+
+\section{Sổ rủi ro}
+
+Sổ rủi ro lập từ tuần 2, cập nhật hằng tuần; mỗi rủi ro có mô tả, khả năng xảy ra, mức ảnh hưởng, biện pháp phòng ngừa và phương án dự phòng \tl{Ch5 tr.75}. K: khả năng, A: ảnh hưởng (Cao/Trung bình/Thấp).
+
+\begin{longtable}{C{0.9cm} L{3.4cm} C{0.6cm} C{0.6cm} L{4.2cm} L{3.4cm} L{1.4cm}}
+\caption{Sổ rủi ro ban đầu \dx}\label{tab:risk}\\
+\toprule
+\hd{Mã} & \hd{Rủi ro} & \hd{K} & \hd{A} & \hd{Phòng ngừa} & \hd{Dự phòng} & \hd{Theo dõi} \\
+\midrule
+\endfirsthead
+\toprule
+\hd{Mã} & \hd{Rủi ro} & \hd{K} & \hd{A} & \hd{Phòng ngừa} & \hd{Dự phòng} & \hd{Theo dõi} \\
+\midrule
+\endhead
+R-01 & Linh kiện giao chậm/sai loại & TB & C & Khảo giá và đặt tuần 3; đặt dư linh kiện quan trọng & Bộ mô phỏng nút để làm backend/UI song song & V.T.Minh \\
+\midrule
+R-02 & MH-Z19 là hàng cũ/nhái; cảm biến sai lệch & TB & C & Hỏi rõ mã, UART, đổi trả; đối chứng bằng thiết bị sẵn có & ENS160+AHT21, ghi rõ eCO$_2$ ước tính & V.T.Minh \\
+\midrule
+R-03 & PIR không phát hiện người ngồi yên; quạt gió làm PIR báo sai & C & TB & $T_{hold}$ 5 phút; hướng PIR vào lối đi/bàn, tránh luồng gió quạt & Nâng cấp radar khi có ngân sách & V.T.Minh \\
+\midrule
+R-04 & Wi-Fi trường chặn thiết bị (cổng đăng nhập, cách ly client) & C & C & Dùng router riêng ngay từ đầu & Phát Wi-Fi từ laptop/điện thoại & T.H.Nam \\
+\midrule
+R-05 & Quạt/LED gây sụt áp, ESP32 khởi động lại & TB & TB & Nguồn riêng, diode, tụ lọc \tl{Ch5 tr.49} & Thay nguồn công suất lớn hơn & V.T.Minh \\
+\midrule
+R-06 & Tích hợp muộn, giao diện không khớp & C & C & Hợp đồng giao diện tuần 4; tích hợp 2 tuần/lần \tl{Ch5 tr.72} & Thu hẹp phạm vi ở M2 & N.V.Minh \\
+\midrule
+R-07 & Một thành viên vắng mặt/rút lui & T & C & Mọi mã và tài liệu trên kho chung; cặp hỗ trợ & Người hỗ trợ tiếp nhận & N.V.Minh \\
+\midrule
+R-08 & Lộ bí mật lên kho mã & TB & C & Mật khẩu sinh ngẫu nhiên vào \texttt{.env}; \texttt{.gitignore} & Thay toàn bộ mật khẩu/khóa & N.V.Minh \\
+\midrule
+R-09 & Mạng hội trường hỏng khi bảo vệ & C & C & Hệ thống chạy hoàn toàn trên LAN riêng & Video demo dựng sẵn \tl{Ch5 tr.75} & Đ.V.Tài \\
+\midrule
+R-10 & Mở rộng phạm vi ngoài kế hoạch (Twin 3D, thêm tính năng) & TB & TB & Mọi tính năng mới phải có mã FR và được nhóm duyệt & Đưa vào ``hướng phát triển'' & N.V.Minh \\
+\midrule
+R-12 & Vượt ngân sách 1 triệu do phí vận chuyển, giá đổi & C & T & Gom đơn, mở lại link trước khi đặt & Thay BH1750 bằng quang trở & N.V.Minh \\
+\midrule
+R-11 & Phạm vi kỹ thuật quá sức nhóm & TB & C & Công cụ đơn giản (SQLite, HTML/JS); làm luồng chính trước & Phần nâng cao chỉ làm khi còn thời gian & N.V.Minh \\
+\midrule
+R-13 & Bản tin giả qua broker công cộng khi thử Wokwi & T & TB & Tiền tố ngẫu nhiên; cầu nối chỉ quyền node-z1 & Tắt cầu nối, đổi tiền tố & N.V.Minh \\
+\midrule
+R-14 & MH-Z19 không về trước 10/12 & TB & C & Đặt ngay & ENS160+AHT21 & V.T.Minh \\
+\bottomrule
+\end{longtable}
