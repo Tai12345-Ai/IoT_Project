@@ -21,13 +21,16 @@ function roomMap(twin, selected) {
       const light = z.actuators.find((a) => a.type === "light");
       const fan = z.actuators.find((a) => a.type === "fan");
       const co2 = z.reported.co2_ppm ? z.reported.co2_ppm.value : null;
+      const seen = (m) => z.reported[m];
+      const readings = [...["temp_c", "rh"].filter(seen).map((m) => show(z, m)),
+        ...["lux", "light_pct"].filter(seen).map((m) => `Ánh sáng ${show(z, m)}`)];
       const simulated = z.nodes.some((n) => n.kind === "simulated");
       return html`<g class="zone ${z.id === selected ? "selected" : ""}" data-zone="${z.id}" tabindex="0" role="button" aria-label="${z.name}">
         <rect class="box" x="10" y="${y}" width="620" height="${height}" rx="10"/>
         <text x="26" y="${y + 26}">${z.id} · ${z.name}</text>
         <text x="26" y="${y + 46}" class="small">${z.online ? "● online" : "✕ offline"}${simulated ? " · MÔ PHỎNG" : ""}</text>
         <text x="26" y="${y + 74}">${OCCUPANCY[z.occupancy]}</text>
-        <text x="26" y="${y + 98}">${show(z, "temp_c")} · ${show(z, "rh")}</text>
+        <text x="26" y="${y + 98}">${readings.join(" · ") || "–"}</text>
         <text x="26" y="${y + 118}" class="small">${co2 === null ? "Không có cảm biến CO2" : `${co2Level(co2)[1]} · ${num(co2)} ppm`}</text>
         <circle cx="440" cy="${y + 56}" r="26" fill="#f2c200" opacity="${(light?.reported ?? 0) / 100}"/>
         <circle cx="440" cy="${y + 56}" r="26" fill="none" stroke="currentColor"/>
