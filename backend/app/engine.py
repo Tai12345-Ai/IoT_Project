@@ -76,7 +76,9 @@ class EngineMixin(AnalyticsMixin):
             override = actuator["override_value"] if (actuator["override_until"] or 0) > now else None
             decision = decide(actuator["type"], mode=room["mode"], policy=policy, demand=zone.demand,
                               occupied=zone.occupied, override=override, paused=paused,
-                              temp_valid=temp is not None)
+                              temp_valid=temp is not None,
+                              has_temp="temp_c" in zone.values,  # từng gửi nhiệt độ từ khi Core chạy
+                              co2_valid=co2 is not None)
             self._apply_decision(actuator, decision, now)
 
     def _apply_decision(self, actuator: dict, decision, now: int):

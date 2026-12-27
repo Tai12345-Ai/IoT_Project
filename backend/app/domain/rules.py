@@ -68,7 +68,8 @@ def update_demand(demand: Demand, policy: Policy, temp: float | None, co2: float
 
 
 def decide(actuator: str, *, mode: str, policy: Policy, demand: Demand, occupied: bool | None,
-           override: int | None, paused: bool, temp_valid: bool) -> Decision:
+           override: int | None, paused: bool, temp_valid: bool,
+           has_temp: bool = True, co2_valid: bool = True) -> Decision:
     """BR-04: override > tạm dừng / an toàn > chính sách mode > mặc định tắt."""
     if override is not None:
         return Decision(override, "override", "Lệnh thủ công của quản trị viên")
@@ -89,6 +90,10 @@ def decide(actuator: str, *, mode: str, policy: Policy, demand: Demand, occupied
     if demand.temp or demand.co2:
         causes = [name for name, on in (("nhiệt độ cao", demand.temp), ("CO2 cao", demand.co2)) if on]
         return Decision(1, "policy", "Bật vì " + " và ".join(causes))
-    if not temp_valid:
+    if temp_valid:
+        return Decision(0, "policy", "Nhiệt độ và CO2 dưới ngưỡng")
+    if has_temp:
         return Decision(None, "safety", "Cảm biến nhiệt lỗi, giữ trạng thái quạt")
-    return Decision(0, "policy", "Nhiệt độ và CO2 dưới ngưỡng")
+    if not co2_valid:
+        return Decision(None, "safety", "Chưa có số đo CO2, giữ trạng thái quạt")
+    return Decision(0, "policy", "CO2 dưới ngưỡng (khu không có cảm biến nhiệt)")
