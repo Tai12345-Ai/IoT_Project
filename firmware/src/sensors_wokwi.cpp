@@ -26,6 +26,8 @@ void sensorsBegin() {
   analogReadResolution(12);
 }
 
+void sensorsPoll() {}
+
 Readings sensorsRead(int lightPercent) {
   TempAndHumidity air = dht.getTempAndHumidity();
   Readings r;
@@ -33,5 +35,6 @@ Readings sensorsRead(int lightPercent) {
   r.rh = air.humidity;
   r.co2_ppm = roundf(400.0f + analogRead(PIN_CO2_POT) / 4095.0f * 1600.0f);  // biến trở: 400..2000 ppm
   r.lux = min(65535.0f, readLux() + lightPercent * OWN_LIGHT_LUX_PER_PERCENT);
+  r.light_pct = NAN;
   return r;
 }

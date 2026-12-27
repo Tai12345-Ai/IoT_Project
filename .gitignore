@@ -7,6 +7,7 @@ data/
 infra/certs/*
 !infra/certs/.gitkeep
 firmware/include/secrets.h
+firmware/include/secrets_node.h
 firmware/.pio/
 *.db
 *.db-wal

@@ -1,4 +1,4 @@
-// Giao diện cảm biến. Board thật cần một file cài đặt khác (AHT20, BH1750, MH-Z19).
+// Giao diện cảm biến. Wokwi: sensors_wokwi.cpp. Bo thật: sensors_z1.cpp, sensors_z2.cpp.
 #pragma once
 
 struct Readings {
@@ -6,7 +6,9 @@ struct Readings {
   float rh;
   float co2_ppm;
   float lux;
+  float light_pct;  // ánh sáng tương đối 0..100, cho node chỉ có quang trở
 };
 
 void sensorsBegin();
+void sensorsPoll();  // gọi trong mỗi vòng loop
 Readings sensorsRead(int lightPercent);
