@@ -16,7 +16,7 @@ Cùng hợp đồng dữ liệu MQTT v1 với `simulator/node.py`. Mọi bản t
 | LED trạng thái | LED xanh lá (sáng: đã nối MQTT; nháy: mất kết nối) | 8 |
 
 LED ảo không chiếu vào quang trở ảo nên code cộng 3 lux cho mỗi 1 % đèn.
-Trình đọc AHT20, BH1750, MH-Z19 cho board thật **chưa viết** (thay `src/sensors_wokwi.cpp`).
+Bo thật dùng `src/sensors_z1.cpp` và `src/sensors_z2.cpp`, xem mục "Bo thật (Z1, Z2)".
 
 ## Chạy
 
@@ -44,6 +44,29 @@ Dùng xong: Ctrl+C, trả `SIM_NODES` về đủ ba node, chạy lại `start.py
 **Rủi ro:** ai biết tiền tố topic đều đọc và gửi được bản tin trên broker công cộng, gồm cả bản tin giả
 mạo node-z1. Cầu nối chỉ dùng tài khoản node-z1 nên bản tin lạ không đi quá quyền của node này.
 Chỉ chạy cầu nối khi đang thử, chỉ với dữ liệu mô phỏng.
+
+## Bo thật (Z1, Z2)
+
+ESP32-C3 SuperMini, nối thẳng broker của nhóm qua TLS 8883, bản tin mang `sim=false`.
+
+1. Trong `.env` bỏ node thật khỏi `SIM_NODES` (cả hai bo thật: `SIM_NODES=node-z3`), chạy `python scripts/start.py`.
+2. `python scripts/node.py`: nhập Wi-Fi 2,4 GHz, tạo `include/secrets_node.h` (không commit).
+   Đổi Wi-Fi hoặc IP máy chủ thì chạy lại lệnh này rồi nạp lại.
+3. Trong thư mục `firmware`: `pio run -e node-z1 -t upload` hoặc `-e node-z2`. Cắm cả hai bo thì thêm `--upload-port COMx`.
+
+- **CO2 là HC8** (mạch in "CO2-C8 V4", mua dưới tên MH-Z19C): cùng chân nhưng khác giao thức, thư viện MH-Z19 không đọc được.
+- **Z2 đo sáng bằng quang trở**, gửi `light_pct` (0 % tối, 100 % sáng) theo điện áp, không phải lux.
+- Chưa có AHT20 nên không gửi `temp_c`, `rh`; server điều khiển quạt chỉ theo CO2
+  (bật từ 1000 ppm, tắt từ 900 ppm).
+- **Công suất phát Wi-Fi đặt 8,5 dBm**: ở mức tối đa, bo Z1 không vào được Wi-Fi điện thoại (mã lỗi 2, 0/5 lần),
+  ở 8,5 dBm vào được 5/5 lần.
+- Nên dùng router hoặc điện thoại phát Wi-Fi 2,4 GHz. Đo 27/12/2026 (100 gói ping): điện thoại, 8,5 dBm mất 6 %;
+  Mobile hotspot của laptop, công suất tối đa mất 13–23 % và node hay phải nối lại.
+- Mất broker thì mẫu được đệm kèm giờ NTP rồi gửi bù (`buffered=true`) khi nối lại.
+- HC8 báo tới 6000 ppm khi vượt thang, firmware chặn ở 5000. Sau khi vượt thang số có thể kẹt (đã gặp khoảng 4300 ppm):
+  ngắt nguồn node vài giây rồi cắm lại.
+- **Cài đặt demo, không nằm trong mã:** `.env` đặt `TELEMETRY_S=2`, `FORECAST_MIN_SAMPLES=100`;
+  tab Cấu hình đặt "Đèn % khi trời sáng" của Lecture là 25 và hiệu chuẩn lux khu Z1 là 0 (đo lại nếu dời cảm biến).
 
 ## Kịch bản thử
 

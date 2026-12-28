@@ -3,6 +3,9 @@
 #include <ArduinoJson.h>
 #include <MQTT.h>
 #include <WiFi.h>
+#ifdef REAL_NODE
+#include <WiFiClientSecure.h>
+#endif
 #include <esp_sntp.h>
 #include <sys/time.h>
 
@@ -15,6 +18,8 @@
 static const size_t BUFFER_SIZE = 360;
 static const uint32_t FALLBACK_AFTER_MS = 60000;
 static const uint32_t RECONNECT_EVERY_MS = 5000;
+static const uint32_t WIFI_RETRY_MS = 15000;
+static const uint32_t CLOCK_RETRY_MS = 20000;
 static const uint32_t PRESENCE_EVENT_GAP_MS = 5000;
 
 struct Sample {
@@ -35,7 +40,21 @@ struct Incoming {
   std::string topic, payload;
 };
 
+#ifdef REAL_NODE
+// Nối theo IP nhưng kiểm tra chứng chỉ theo tên "mosquitto" (có sẵn trong SAN của broker),
+// nên đổi mạng không phải tạo lại chứng chỉ.
+class BrokerClient : public WiFiClientSecure {
+ public:
+  using WiFiClientSecure::connect;
+  int connect(const char* host, uint16_t port) override {
+    IPAddress ip;
+    return WiFi.hostByName(host, ip) ? connect(ip, port, "mosquitto", MQTT_CA, nullptr, nullptr) : 0;
+  }
+};
+static BrokerClient net;
+#else
 static WiFiClient net;
+#endif
 static MQTTClient mqtt(1024);
 static std::deque<Sample> backlog;
 static std::deque<Incoming> inbox;
@@ -47,7 +66,7 @@ static int fanOn = 0;
 static uint32_t telemetryMs = 10000;
 static uint32_t holdMs = 300000;
 static Policy policy;
-static Readings latest = {NAN, NAN, NAN, NAN};
+static Readings latest = {NAN, NAN, NAN, NAN, NAN};
 
 static bool hadMotion = false;
 static bool motionSinceSample = false;
@@ -122,9 +141,11 @@ static bool sendSample(const Sample& s, bool buffered) {
   if (!isnan(s.r.rh)) doc["rh"] = serialized(String(s.r.rh, 2));
   if (!isnan(s.r.co2_ppm)) doc["co2_ppm"] = serialized(String(s.r.co2_ppm, 0));
   if (!isnan(s.r.lux)) doc["lux"] = serialized(String(s.r.lux, 1));
+  if (!isnan(s.r.light_pct)) doc["light_pct"] = serialized(String(s.r.light_pct, 1));
   doc["presence"] = s.presence;
   doc["buffered"] = buffered;
-  doc["sim"] = true;
+  doc["sim"] = SIMULATED;
+  if (millis() < CO2_WARMUP_MS) doc["warmup"] = true;
   return publishJson("telemetry", doc);
 }
 
@@ -196,6 +217,23 @@ static void handleInbox() {
   }
 }
 
+// Thư viện Wi-Fi không tự thử lại với một số mã lỗi (ví dụ 39: hết giờ chờ).
+static void keepWifi() {
+  static uint32_t lastOk = 0, lastClock = 0;
+  if (WiFi.status() == WL_CONNECTED) {
+    lastOk = millis();
+    // Hỏi giờ sau khi có mạng: hỏi trước đó sẽ lỗi và SNTP giãn dần thời gian thử lại.
+    if (!nowMs() && (!lastClock || millis() - lastClock >= CLOCK_RETRY_MS)) {
+      lastClock = millis();
+      configTime(0, 0, "time.google.com", "time.cloudflare.com", "pool.ntp.org");
+    }
+  } else if (millis() - lastOk >= WIFI_RETRY_MS) {
+    lastOk = millis();
+    WiFi.disconnect();
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD, WIFI_CHANNEL);
+  }
+}
+
 static void connectIfNeeded() {
   static uint32_t lastTry = 0;
   if (forcedOffline || mqtt.connected() || WiFi.status() != WL_CONNECTED) return;
@@ -205,7 +243,7 @@ static void connectIfNeeded() {
   String will = "{\"v\":1,\"node\":\"" NODE_ID "\",\"status\":\"offline\"}";
   mqtt.setWill(topicOf("status").c_str(), will.c_str(), true, 1);
   String clientId = String("ct-" NODE_ID "-") + bootId;
-  if (!mqtt.connect(clientId.c_str())) {
+  if (!mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASSWORD)) {
     Serial.printf("chua noi duoc %s (loi %d)\n", MQTT_HOST, static_cast<int>(mqtt.lastError()));
     return;
   }
@@ -296,13 +334,29 @@ void setup() {
   analogWrite(PIN_LIGHT, 0);
   sensorsBegin();
 
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) {
+    Serial.printf("mat Wi-Fi, ma loi %d\n", info.wifi_sta_disconnected.reason);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) {
+    Serial.printf("da vao Wi-Fi, IP %s, song %d dBm\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
+  }, ARDUINO_EVENT_WIFI_STA_GOT_IP);
   WiFi.mode(WIFI_STA);
+#ifdef REAL_NODE
+  // Bo SuperMini phát ở mức tối đa bị router từ chối (mã 2, 0/5 lần vào được); ở 8,5 dBm vào được 5/5.
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
+#endif
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD, WIFI_CHANNEL);
   sntp_set_sync_interval(60000);  // đồng hồ mô phỏng có thể trôi, đồng bộ lại thường xuyên
-  configTime(0, 0, "pool.ntp.org", "time.google.com");
+#ifdef REAL_NODE
+  WiFi.setSleep(false);  // chạy bằng nguồn USB: ưu tiên kết nối ổn định hơn tiết kiệm điện
+#endif
 
+#ifdef REAL_NODE
+  net.setTimeout(5);           // giây; mặc định 30 s sẽ chặn vòng lặp khi broker tắt
+  net.setHandshakeTimeout(8);
+#endif
   mqtt.begin(MQTT_HOST, MQTT_PORT, net);
-  mqtt.setOptions(15, true, 3000);
+  mqtt.setOptions(15, true, MQTT_TIMEOUT_MS);
   mqtt.onMessageAdvanced(onMessage);
   Serial.printf("ClassTwin %s, boot %s, prefix %s\n", NODE_ID, bootId, TOPIC_PREFIX);
 }
@@ -310,6 +364,8 @@ void setup() {
 void loop() {
   static uint32_t lastSample = 0;
   readSerial();
+  sensorsPoll();
+  keepWifi();
   connectIfNeeded();
   if (!forcedOffline) mqtt.loop();
   handleInbox();
@@ -319,7 +375,7 @@ void loop() {
   bool online = !forcedOffline && mqtt.connected();
   if (online) offlineSinceMs = 0;
   else if (!offlineSinceMs) offlineSinceMs = millis() | 1;
-  digitalWrite(PIN_STATUS, online ? HIGH : (millis() / 300) % 2);
+  digitalWrite(PIN_STATUS, online ? STATUS_ON : (millis() / 300) % 2);
 
   if (online && !backlog.empty() && sendSample(backlog.front(), true)) backlog.pop_front();
   if (!lastSample || millis() - lastSample >= telemetryMs) {

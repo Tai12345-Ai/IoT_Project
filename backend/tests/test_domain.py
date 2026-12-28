@@ -51,6 +51,12 @@ def test_quality_stuck_after_30_identical():
     assert results[29][0]["temp_c"] == "suspect"
 
 
+def test_quality_stuck_window_is_time_based():
+    tracker = QualityTracker(sample_s=2)
+    results = [tracker.classify({"co2_ppm": 413.0}) for _ in range(300)]      # 10 phút, mẫu mỗi 2 s
+    assert results[298][1] == [] and results[299][1] == ["co2_ppm"]
+
+
 def test_threshold_needs_three_samples_and_hysteresis():
     t = dict(warn_hi=1000, crit_hi=1500, warn_lo=None, crit_lo=None, hysteresis=50, confirm_samples=3, confirm_s=0)
     state = ThresholdState()

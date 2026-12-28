@@ -31,6 +31,25 @@ def test_fan_on_heat_and_co2(rig):
     assert rig.actuator("node-z1:fan")["reported"] == 0
 
 
+def test_fan_follows_co2_when_zone_has_no_temp_sensor(rig):
+    fan = lambda: rig.actuator("node-z1:fan")["reported"]
+    rig.run(100, temp_c=None, rh=None, co2_ppm=1200.0)
+    assert fan() == 1
+    rig.run(100, temp_c=None, rh=None, co2_ppm=950.0)     # trong khoảng trễ 900-1000
+    assert fan() == 1
+    rig.run(100, temp_c=None, rh=None)                    # mất cả CO2: giữ nguyên
+    assert fan() == 1
+    rig.run(100, temp_c=None, rh=None, co2_ppm=800.0)
+    assert fan() == 0
+
+
+def test_fan_holds_when_temp_sensor_fails(rig):
+    rig.run(100, temp_c=25.0, rh=55.0, co2_ppm=1200.0)
+    rig.run(100, temp_c=None, rh=None, co2_ppm=600.0)
+    fan = rig.actuator("node-z1:fan")
+    assert fan["reported"] == 1 and fan["desired_reason"].startswith("Cảm biến nhiệt lỗi")
+
+
 def test_vacancy_turns_off_then_room_goes_empty(rig):
     rig.run(30)
     rig.run(320, presence=False)

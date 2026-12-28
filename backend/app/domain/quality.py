@@ -8,9 +8,11 @@ JUMPS = {"temp_c": 3.0, "co2_ppm": 500.0}
 class QualityTracker:
     """Giữ lịch sử ngắn của một node để phát hiện nhảy bậc và kẹt giá trị."""
 
-    def __init__(self):
+    def __init__(self, sample_s: int = 10):
         self.last: dict[str, float] = {}
-        self.history = {"temp_rh": deque(maxlen=30), "co2_ppm": deque(maxlen=60)}
+        # Kẹt = không đổi suốt 5 phút (nhiệt/ẩm) hoặc 10 phút (CO2), bất kể chu kỳ gửi.
+        self.history = {"temp_rh": deque(maxlen=max(2, 300 // sample_s)),
+                        "co2_ppm": deque(maxlen=max(2, 600 // sample_s))}
 
     def classify(self, values: dict, warmup: bool = False) -> tuple[dict, list[str]]:
         """Trả về (chất lượng từng đại lượng, danh sách cảm biến bị kẹt)."""

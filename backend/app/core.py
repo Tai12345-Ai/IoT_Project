@@ -11,6 +11,7 @@ from .config import Settings
 from .control import ControlMixin
 from .db import Database
 from .domain.forecast import Co2Forecaster
+from .domain.quality import QualityTracker
 from .engine import EngineMixin
 from .ingest import IngestMixin
 from .seed import seed
@@ -46,7 +47,7 @@ class Core(IngestMixin, EngineMixin, ControlMixin):
         return self.zones.setdefault(zone_id, ZoneRuntime(zone_id))
 
     def node(self, node_id: str) -> NodeRuntime:
-        return self.nodes.setdefault(node_id, NodeRuntime(node_id))
+        return self.nodes.setdefault(node_id, NodeRuntime(node_id, QualityTracker(self.s.telemetry_s)))
 
     def audit(self, actor: str, action: str, target: str | None = None, detail=None):
         self.db.insert("audit_log", dict(ts=self.clock(), actor=actor, action=action, target=target,
